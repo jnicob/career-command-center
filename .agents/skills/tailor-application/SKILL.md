@@ -1,42 +1,38 @@
 ---
 name: tailor-application
-description: Use when el usuario ejecute /tailor o /follow-up, o pida adaptar CV, headline, About, experiencia, skills, carta, mensaje o seguimiento a una oferta concreta
+description: Use when tailoring a CV, headline, summary, experience bullets, skills, cover letter, screening-question answers, recruiter outreach, or post-interview follow-up message to a specific job posting
 ---
 
-# Adaptar una candidatura
+# Tailor an Application
 
 ## Inputs
 
-Leer la oferta o descripción, CV maestro, perfil, banco de evidencias y
-preferencias. Si existe URL y hay navegación, verificar la oferta en la sesión;
-si no, declarar que se trabaja sobre una copia no verificada.
+Read the target posting or description, master CV (`master-cv/`), fixed CV variants (`cv-variants/`, if present), evidence bank (`master-cv/evidence-bank.yaml`), preferences, and existing application Q&A entries (`application_qa` in `applications/tracker.yaml`).
+
+If a URL is provided and browsing is available, verify the live posting during the session; otherwise state explicitly that work is based on an unverified copy.
 
 ## Workflow
 
-1. Separar requisitos obligatorios, deseables, responsabilidades y señales
-   culturales. No tratar texto promocional como requisito.
-2. Construir una matriz `requisito | tipo | evidencia | clasificación | gap | uso`.
-3. Seleccionar claims evidenciados relevantes. Mantener visibles las inferencias
-   pendientes y los gaps; no incluirlos como capacidades adquiridas.
-4. Proponer headline, resumen/About, experiencia y skills adaptados, conservando
-   fechas, empresas, cargos y métricas verificadas.
-5. Generar un CV conciso y una carta o mensaje específico. Aplicar las plantillas
-   y controles de [application-templates.md](references/application-templates.md).
-6. Para `/follow-up`, usar únicamente hechos confirmados de la entrevista y no
-   atribuir interés, plazos ni compromisos a terceros.
-7. Mostrar borrador, claims utilizados, gaps y decisiones abiertas. Pedir
-   aprobación antes de preparar una versión final para enviar.
+1. **Deconstruct the posting:** separate mandatory requirements, nice-to-haves, core responsibilities, and cultural signals. Do not treat marketing copy as a hard requirement.
+2. **Build the requirements matrix:** `requirement | type | evidence | classification | gap | usage`.
+3. **Select evidenced claims and CV variant:** prefer an existing role-focused CV variant when it already fits cleanly; tailor headline, summary, experience bullets, and skills only where it adds real signal while preserving exact dates, companies, titles, and verified metrics. Keep unconfirmed inferences and gaps visible.
+4. **Draft application materials:** produce concise ATS- and human-friendly CV updates, cover letter/outreach message, and answers to any extra screening form questions using [application-templates.md](references/application-templates.md). Reuse matching answers from `application_qa` where relevant.
+5. **Follow-up mode:** rely strictly on confirmed facts from prior calls/emails; never attribute interest, timelines, or commitments to the other party. When requesting rejection feedback, prefer brief closed-option questions to reduce friction.
+6. **Review gate:** present the draft, claims used, uncovered requirements, and any new `application_qa` entries to save. Require explicit approval before finalizing, sending, or updating files.
 
-## Output
+## Output Shape
 
-Entregar la matriz de requisitos, contenido adaptado, CV, carta o mensaje,
-registro de claims por clasificación y lista explícita de requisitos no
-cubiertos. Separar claramente borrador de versión aprobada.
+Deliver:
+1. Requirements matrix.
+2. Recommended CV variant (and language: EN / ES) or tailored content blocks.
+3. Cover letter, follow-up message, or screening Q&A drafts marked `DRAFT — DO NOT SEND`.
+4. Explicit list of verified claims used vs. uncovered requirements/gaps.
+5. Proposed `application_qa` entries to persist in `tracker.yaml`.
 
-## Validaciones y guardrails
+## Hard Boundaries
 
-- No inventar experiencia, métricas, tecnologías, certificaciones ni resultados.
-- No ocultar un requisito obligatorio incumplido.
-- Optimizar para lectura humana y ATS sin repetir keywords artificialmente.
-- No trasladar datos privados al CV público o al portfolio.
-- No sobrescribir el CV maestro ni enviar nada sin aprobación explícita.
+- **Zero fabrication:** never invent experience, metrics, technologies, certifications, or outcomes.
+- **Never hide mandatory gaps:** surface unmet requirements transparently so the candidate decides how to address them.
+- **Contact-details check:** verify that private application PDFs include approved contact details (email/phone) while public portfolio CVs keep private contact fields excluded.
+- **No keyword stuffing:** optimize for natural readability alongside ATS clarity.
+- **No silent mutations:** never overwrite the master CV, persist tracker edits, or send emails/messages without explicit user approval.

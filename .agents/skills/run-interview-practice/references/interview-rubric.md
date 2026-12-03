@@ -1,35 +1,34 @@
-# Rúbrica de entrevistas
+# Interview Evaluation Rubric
 
-## Configuración
+## Setup
 
-Elegir 3–5 competencias observables. Para una entrevista adaptada, derivarlas de
-los requisitos centrales de la oferta. Para system design, incluir requisitos,
-modelo, APIs, arquitectura, escalabilidad, fiabilidad, seguridad, observabilidad
-y trade-offs. Para behavioral, pedir Situation, Task, Action, Result y reflexión.
+Choose **3–5 observable competencies** before starting:
+- **Role-tailored mock:** derive competencies directly from the target posting's core requirements and `application_qa` claims.
+- **Technical / coding challenge:** problem decomposition, correctness & edge cases, code clarity, testing mindset, debugging, and complexity/performance reasoning.
+- **System design / architecture:** requirements & constraints, domain/data model, API contracts, scalability, reliability, security, observability, and explicit trade-offs.
+- **Behavioral / leadership:** Situation, Task, Action (personal ownership), Result (verified impact), and retrospective learning.
 
-## Escala por competencia
+## Competency Scale (1–5)
 
-| Puntuación | Evidencia observada |
+| Score | Observed Evidence |
 |---|---|
-| 1 | Incorrecto o no abordado; necesita guía constante |
-| 2 | Fundamentos parciales; omite riesgos centrales |
-| 3 | Respuesta correcta para el nivel; explica decisiones principales |
-| 4 | Profundidad sólida; anticipa trade-offs, fallos y alternativas |
-| 5 | Visión experta; conecta negocio, operación y evolución con claridad |
+| 1 | Incorrect or unaddressed; requires constant guidance |
+| 2 | Partial fundamentals; misses core risks or constraints |
+| 3 | Solid answer for target level; explains main decisions clearly |
+| 4 | Strong depth; anticipates trade-offs, failure modes, and alternatives |
+| 5 | Expert judgment; connects engineering, operations, business impact, and evolution cleanly |
 
-Evaluar por separado exactitud, profundidad, trade-offs, comunicación y señales
-de seniority.
+Evaluate **accuracy**, **depth**, **trade-offs**, **communication**, and **seniority signals** separately so language fluency does not mask technical strengths or gaps.
 
-## Dinámica
+## Session Dynamics
 
-- Empezar abierto; profundizar sobre la respuesta, no sobre un guion rígido.
-- Dar aclaraciones de requisitos cuando se pidan.
-- No dar la solución durante la entrevista. Si el usuario se bloquea, ofrecer una
-  pista graduada y registrarla para la evaluación.
-- Finalizar con evidencia concreta de la conversación, no impresiones de estilo.
+- Open broad; probe on the candidate's actual statements instead of reading a rigid script.
+- Clarify requirements when asked (just like a real interviewer).
+- Do not reveal the solution during the session. If the candidate gets stuck, offer a **graded hint** and record it for the final debrief.
+- Ground every debrief point in concrete quotes or decisions from the session rather than vague style impressions.
 
-## Historial mínimo
+## Minimal Practice Log
 
-Guardar solo con aprobación: fecha, tipo, nivel, competencias, puntuaciones,
-fortalezas, temas de estudio, pistas utilizadas y siguiente dificultad. No guardar
-transcripciones completas salvo petición expresa.
+Save only after explicit user approval (under `CAREER_DATA_DIR/interviews/`):
+- date, opportunity ID (if linked), mode, target level, language (`en`/`es`), competencies, scores, observed strengths, study topics, hints used, and recommended next difficulty.
+- Do not store full transcripts unless the user explicitly asks.

@@ -1,48 +1,44 @@
 ---
 name: run-interview-practice
-description: Use when el usuario ejecute /interview, /mock-recruiter o /mock-system-design, o pida practicar entrevistas técnicas, system design, behavioral, liderazgo o una entrevista adaptada a una oferta
+description: Use when running mock interviews, practicing recruiter screening, technical or live-coding challenges, system design, architecture, behavioral STAR stories, leadership rounds, or role-tailored interview prep in English or Spanish
 ---
 
-# Practicar entrevistas
+# Run Interview & Technical Practice
 
 ## Inputs
 
-Obtener tipo, nivel objetivo, duración aproximada, idioma y, si aplica, oferta,
-perfil, banco de evidencias e historial de entrevistas. Si faltan preferencias no
-críticas, elegir un nivel Senior y declarar la suposición.
+Identify practice mode, target seniority level, approximate duration, session language (**English or Spanish** — switchable on demand), and (when tailored to an active opportunity) the tracker record (`applications/tracker.yaml`, including `offer_summary`, `application_qa`, and `private_notes`), evidence bank (`master-cv/evidence-bank.yaml`), and past practice notes.
 
-## Tipos
+If non-critical settings are omitted, default to **Senior** level and state the assumption explicitly.
 
-Admitir Python/FastAPI; API design/OpenAPI; API gateway, rate limiting y seguridad;
-system design de plataformas API; React/Next.js/TypeScript; AI agents y
-orquestación multiagente; healthcare/HL7; behavioral y liderazgo; recruiter; y
-entrevista adaptada a una oferta concreta.
+## Supported Practice Modes
+
+- **Recruiter / Screening:** pitch, career transitions, compensation/rate framing, English/Spanish fluency, and smart candidate questions.
+- **Technical & Live Coding:** language/framework deep dives, debugging, refactoring, API contracts, testing/TDD, and time-boxed coding challenges tailored to the role's stack.
+- **Architecture & System Design:** end-to-end API platforms, boundaries, scalability, reliability, security, observability, data modeling, and trade-offs.
+- **Domain-Specific Rounds:** specialized tracks aligned with the posting (e.g., AI agents/LLM orchestration, healthcare interoperability HL7/FHIR, frontend architecture, cloud/DevEx).
+- **Behavioral & Leadership (STAR):** structured Situation, Task, Action, Result, and reflection grounded strictly in verified experience.
+- **Role-Tailored Mock:** derived directly from an active opportunity in `tracker.yaml`.
 
 ## Workflow
 
-1. Definir competencias, dificultad y criterios con
-   [interview-rubric.md](references/interview-rubric.md).
-2. Hacer exactamente una pregunta y esperar la respuesta del usuario.
-3. Profundizar con preguntas de seguimiento realistas. No revelar la solución ni
-   evaluación completa mientras la entrevista esté activa.
-4. Ajustar dificultad según las respuestas y el historial, sin confundir fluidez
-   verbal con dominio técnico.
-5. Al terminar o cuando el usuario lo pida, evaluar exactitud, profundidad,
-   trade-offs, comunicación y seniority con evidencia de la conversación.
-6. Proponer una respuesta mejor, temas de estudio y un ejercicio de seguimiento.
-7. Pedir aprobación antes de guardar notas privadas en el historial.
+1. **Configure rubric:** select 3–5 observable competencies, difficulty, and pass criteria using [interview-rubric.md](references/interview-rubric.md).
+2. **One question at a time:** ask **exactly one** question (or one coding prompt) and stop to wait for the user's answer.
+3. **Probe realistically:** ask targeted follow-ups based on what the user actually answered. Do **not** reveal the solution or give a full debrief while the mock is active.
+4. **Adapt difficulty carefully:** calibrate based on technical accuracy and reasoning depth — never mistake verbal fluency (or non-native phrasing) for technical mastery or lack of it.
+5. **Debrief on completion (or when requested):** score each competency (`1–5`) with direct evidence from the conversation, separating accuracy, depth, trade-offs, communication, and seniority signals.
+6. **Actionable improvement pack:** provide a stronger reference answer (in the session language, plus bilingual key phrases when helpful), concrete study topics, and one targeted follow-up drill.
+7. **Persist only with approval:** ask before saving private practice summaries to `interviews/` or updating opportunity notes in `tracker.yaml`.
 
-## Output
+## Output Shape
 
-Durante la sesión, devolver solo una pregunta o seguimiento cada vez. Al final,
-entregar puntuación por competencia, fortalezas, errores, mejor respuesta posible,
-temas para estudiar y ejercicio de seguimiento.
+- **During active session:** one focused question or realistic follow-up probe only (plus a brief graded hint if the user explicitly asks or gets stuck).
+- **At debrief:** competency scorecard, observed strengths, concrete gaps/errors, improved reference answer, study checklist, and next practice drill.
 
-## Validaciones y guardrails
+## Hard Boundaries
 
-- No afirmar experiencia del usuario que no conste en el banco de evidencias.
-- No penalizar una respuesta por discrepar razonablemente; evaluar argumentos y
-  trade-offs.
-- No usar información empresarial interna ni pedir secretos como ejemplos.
-- Mantener notas y debilidades en el ámbito privado.
-- Distinguir feedback observado de inferencias sobre seniority.
+- **One question rule:** never dump a list of 5 questions during an active mock session.
+- **No premature solutions:** never spoil answers mid-interview unless the user stops the mock or requests coaching mode.
+- **Evidence integrity:** never invent or assume past candidate experience absent from `evidence-bank.yaml`.
+- **Fair evaluation:** never penalize a candidate for reasonable architectural disagreement — evaluate the reasoning and trade-offs.
+- **Privacy & confidentiality:** never request confidential employer data or secrets as examples; keep weaknesses and scores strictly in the private data directory.

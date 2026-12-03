@@ -1,52 +1,43 @@
 ---
 name: find-rank-jobs
-description: Use when el usuario ejecute /search, /compare, /skills-gap, /weekly-plan o /status, o pida buscar, verificar, deduplicar, puntuar, comparar o hacer seguimiento de ofertas y candidaturas
+description: Use when searching for job postings, verifying listing availability, deduplicating or scoring opportunities, comparing offers, analyzing skills gaps, checking pipeline status, or planning weekly job-search actions
 ---
 
-# Buscar, puntuar y seguir oportunidades
+# Find, Rank, and Track Opportunities
 
 ## Inputs
 
-Leer perfil, preferencias, banco de evidencias y tracker. Antes de navegar en la
-primera búsqueda, resumir lo ya conocido y pedir en un único mensaje todos los
-valores ausentes de roles, países, modalidad, salario mínimo, idiomas, permiso de
-trabajo, tecnologías deseadas y exclusiones. Esperar la respuesta y persistirla
-solo con aprobación. Reutilizar esas preferencias hasta que el usuario las cambie.
+Read the candidate's profile, preferences (`job-preferences/preferences.yaml`), evidence bank (`master-cv/evidence-bank.yaml`), and tracker (`applications/tracker.yaml`) under `CAREER_DATA_DIR`.
+
+Before browsing on an initial search, summarize what is already known and ask in a single message for any missing constraints: target roles, countries/timezones, work mode, minimum salary, languages, work authorization, desired technologies, and exclusions. Persist updated preferences only after explicit approval, and reuse them until changed.
 
 ## Workflow
 
-1. Completar la confirmación única de preferencias. No buscar ni puntuar antes de
-   recibirla; admitir `${VARIABLE}` solo cuando el usuario decida dejar un campo
-   sin restricción o como desconocido.
-2. Si hay navegación, buscar información actual y priorizar la oferta oficial de
-   la empresa; complementar con LinkedIn, Wellfound, Welcome to the Jungle,
-   Indeed, InfoJobs, Tecnoempleo y equivalentes regionales disponibles.
-3. Verificar en la sesión actual que cada oferta siga disponible. Si no puede
-   verificarse, etiquetarla `vigencia_no_verificada`, nunca `vigente`.
-4. Capturar URL canónica, empresa, cargo, ubicación, modalidad, fecha publicada,
-   salario si existe y fecha/hora de verificación.
-5. Deduplicar por empresa normalizada + cargo normalizado + ubicación; conservar
-   todas las URLs como fuentes de un único registro.
-6. Extraer requisitos y puntuar de 0 a 100 contra evidencia real. Aplicar la
-   fórmula y los umbrales de [ranking.md](references/ranking.md).
-7. Clasificar en `aplicar_ahora`, `investigar` o `descartar`; actualizar el tracker
-   solo tras mostrar los cambios propuestos.
-8. Para `/skills-gap`, mapear requisitos de la URL contra evidencia y devolver
-   gaps reales sin convertir información ausente en experiencia. Para `/compare`,
-   comparar dos registros verificados. Para `/weekly-plan`, crear acciones
-   acotadas desde el tracker. Para `/status`, resumir el pipeline real.
+1. **Confirm preferences once:** do not search or score until confirmed; allow `${VARIABLE}` only when the user intentionally leaves a field unrestricted or unknown.
+2. **Source postings (when browsing is available):** prioritize the company's official careers page; supplement with regional/global job boards (LinkedIn, Wellfound, Welcome to the Jungle, Indeed, InfoJobs, Tecnoempleo, etc.).
+3. **Verify live status:** confirm during the current session whether each posting is still open. If availability cannot be verified, mark it `unverified`, never `open`.
+4. **Capture structured metadata:** canonical URL, company, role, location, work mode, posted date, stated salary (if any), and verification timestamp.
+5. **Deduplicate cleanly:** normalize `company + role + location/date` into `dedupe_key`; merge all discovered URLs into `source_urls` on a single tracker record.
+6. **Score against real evidence (0–100):** extract requirements and apply the weighted formula and thresholds in [ranking.md](references/ranking.md).
+7. **Classify and propose tracker updates:** map to `apply_now`, `investigate`, or `discard`, and align with the 15-stage pipeline (`saved`, `preparing`, `applied`, `viewed`, `ghosted`, `on_hold`, `recruiter`, `technical`, `architecture`, `final`, `offer`, `accepted`, `rejected`, `withdrawn`, `closed`). Flag `applied`/`viewed` entries with >30 days of inactivity as candidates for `ghosted`. Write to `tracker.yaml` only after showing proposed changes and receiving approval.
+8. **Focused modes:**
+   - *Skills gap:* map role requirements against evidenced claims; never turn missing information into claimed experience.
+   - *Compare:* side-by-side comparison of verified records (score breakdown, conditions, risks, strategic fit).
+   - *Weekly plan:* concrete, bounded actions prioritized from active reminders (`next_action_due`) and high-fit leads.
+   - *Status:* factual funnel summary from `tracker.yaml` (active, waiting, on hold, due reminders, stale 30d+, closed).
 
-## Output
+## Output Shape
 
-Entregar `oferta | match | evidencias | gaps | riesgos | enlace | siguiente acción`,
-separado por clasificación. Indicar fuentes y fecha de verificación. Incluir
-desglose de puntuación y cambios propuestos al tracker.
+Return a table grouped by classification:
+`opportunity | match | evidence | gaps | risks | link | next_action`
 
-## Validaciones y guardrails
+Include verification date, source list, score breakdown, and proposed diffs to `tracker.yaml`.
 
-- Sin navegación, declararlo y pedir URLs o descripciones; no simular búsquedas.
-- No eludir login, captcha, robots.txt ni restricciones de plataforma.
-- No inferir salario, modalidad, permiso laboral ni vigencia.
-- Diferenciar requisito sin evidencia, gap real e información ausente.
-- No enviar candidaturas, mensajes ni publicaciones sin aprobación explícita.
-- No guardar páginas completas ni datos personales innecesarios en el tracker.
+## Hard Boundaries
+
+- **No browsing available:** state it explicitly and ask the user for URLs or job descriptions; never fabricate search results.
+- **Respect platform limits:** never bypass logins, CAPTCHAs, `robots.txt`, or anti-bot gates.
+- **Never infer missing facts:** do not guess salary, work mode, sponsorship rules, or listing validity.
+- **Separate gap types:** explicitly distinguish `evidenced`, `unconfirmed_inference`, `real_gap`, and `missing_info`.
+- **Approval before external action:** never submit applications, send messages, or mutate `tracker.yaml` without explicit approval.
+- **Data hygiene:** never store full scraped HTML pages, credentials, or unnecessary PII in the tracker.
