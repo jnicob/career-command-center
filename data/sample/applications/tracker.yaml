@@ -1,0 +1,221 @@
+# Dataset de demostración anonimizado (100% ficticio) para demos y tests.
+schema_version: 2
+updated_at: "2026-12-03T12:00:00Z"
+sources:
+  coverage: "sample-demo"
+opportunities:
+  - id: "2026-12-01-acme-ai-senior-fullstack"
+    dedupe_key: "acme-ai::senior-fullstack::2026-12-01"
+    company: "Acme AI Labs"
+    role: "Senior Full-Stack Engineer (TypeScript & Python)"
+    profile_focus: "ai_platform"
+    cv_variant: "fullstack"
+    location: "Madrid, España (Remoto)"
+    work_mode: "remote"
+    employment_type: "permanent"
+    language: ["es", "en"]
+    salary:
+      min: 50000
+      max: 60000
+      currency: "EUR"
+      period: "year"
+      source_text: "50k–60k EUR"
+    official_url: "https://example.com/jobs/acme-ai-fullstack"
+    source_urls: ["https://example.com/jobs/acme-ai-fullstack"]
+    company_url: "https://example.com/companies/acme-ai"
+    source: "manual"
+    sheet_rows: []
+    applied_at: "2026-12-01"
+    last_activity_at: "2026-12-02"
+    stage: "technical"
+    bucket: "seguimiento"
+    score:
+      total: 88
+      experience: 90
+      stack: 85
+      seniority: 90
+      conditions: 85
+      strategic_interest: 92
+      scored_at: "2026-12-01T10:00:00Z"
+    company_summary: "Startup B2B de plataformas de APIs generativas. Equipo distribuido de 25 personas."
+    contacts:
+      - name: "Elena Demo"
+        role: "Tech Recruiter"
+        email: "elena@example.com"
+        channel: "email"
+    application_qa:
+      - question: "¿Cuál es tu expectativa salarial y disponibilidad?"
+        answer: "Rango objetivo 50.000–55.000 € brutos/año y disponibilidad inmediata."
+        tags: ["salario", "disponibilidad"]
+        asked_at: "2026-12-01"
+      - question: "¿Qué experiencia tienes diseñando APIs en producción?"
+        answer: "Diseño end-to-end de plataforma con +300 endpoints OpenAPI, API gateway, rate-limiting y observabilidad."
+        tags: ["apis", "arquitectura", "openapi"]
+        asked_at: "2026-12-01"
+    rejection_reason: null
+    learnings: null
+    next_action: "Preparar ejercicio de arquitectura FastAPI + React para entrevista técnica"
+    next_action_due: "2026-12-06"
+    history:
+      - at: "2026-12-01T10:00:00Z"
+        from_stage: null
+        to_stage: "applied"
+        event: "Candidatura enviada"
+        comment: null
+        source: "manual"
+      - at: "2026-12-02T15:00:00Z"
+        from_stage: "applied"
+        to_stage: "technical"
+        event: "Paso a entrevista técnica"
+        comment: "Screening muy positivo; convocan live coding + diseño de API"
+        source: "manual"
+    private_notes: "Repasar patrones de caching en TanStack Query y límites de concurrencia en FastAPI."
+
+  - id: "2026-11-15-cloudbox-senior-frontend"
+    dedupe_key: "cloudbox::senior-frontend::2026-11-15"
+    company: "CloudBox Demo"
+    role: "Senior Frontend Engineer (React)"
+    profile_focus: "frontend"
+    cv_variant: "fullstack"
+    location: "España (Remoto)"
+    work_mode: "remote"
+    employment_type: "permanent"
+    language: ["en"]
+    salary:
+      min: 48000
+      max: 55000
+      currency: "EUR"
+      period: "year"
+      source_text: null
+    official_url: "https://example.com/jobs/cloudbox-fe"
+    source_urls: ["https://example.com/jobs/cloudbox-fe"]
+    company_url: null
+    source: "manual"
+    sheet_rows: []
+    applied_at: "2026-11-15"
+    last_activity_at: "2026-11-28"
+    stage: "on_hold"
+    bucket: "en_espera"
+    score: null
+    company_summary: "Producto SaaS internacional; proceso pausado por cierre fiscal hasta enero."
+    contacts:
+      - name: "Carlos Scout"
+        role: "Scout"
+        email: "carlos@example.com"
+        channel: "email"
+    application_qa: []
+    rejection_reason: null
+    learnings: null
+    next_action: "Consultar novedades tras reapertura de presupuestos en enero"
+    next_action_due: "2027-01-11"
+    history:
+      - at: "2026-11-15T12:00:00Z"
+        from_stage: null
+        to_stage: "applied"
+        event: "Candidatura enviada"
+        comment: null
+        source: "manual"
+      - at: "2026-11-28T11:00:00Z"
+        from_stage: "applied"
+        to_stage: "on_hold"
+        event: "Proceso en pausa hasta enero"
+        comment: "Pausan contrataciones hasta Q1"
+        source: "manual"
+    private_notes: null
+
+  - id: "2026-10-12-legacycorp-fullstack"
+    dedupe_key: "legacycorp::fullstack::2026-10-12"
+    company: "LegacyCorp"
+    role: "Full-Stack Developer"
+    profile_focus: "fullstack"
+    cv_variant: "fullstack"
+    location: "España (Remoto)"
+    work_mode: "remote"
+    employment_type: "permanent"
+    language: ["es"]
+    salary:
+      min: null
+      max: null
+      currency: null
+      period: null
+      source_text: null
+    official_url: "https://example.com/jobs/legacycorp"
+    source_urls: ["https://example.com/jobs/legacycorp"]
+    company_url: null
+    source: "manual"
+    sheet_rows: []
+    applied_at: "2026-10-12"
+    last_activity_at: "2026-10-12"
+    stage: "ghosted"
+    bucket: "cerrada"
+    score: null
+    company_summary: null
+    contacts: []
+    application_qa: []
+    rejection_reason: "no_response_30d"
+    learnings: null
+    next_action: null
+    next_action_due: null
+    history:
+      - at: "2026-10-12T09:00:00Z"
+        from_stage: null
+        to_stage: "applied"
+        event: "Candidatura enviada"
+        comment: null
+        source: "manual"
+    private_notes: "Más de 30 días sin respuesta."
+
+  - id: "2026-11-20-medinterop-hl7-engineer"
+    dedupe_key: "medinterop::hl7-engineer::2026-11-20"
+    company: "MedInterop Health"
+    role: "Healthcare Integration Engineer (HL7 / FHIR)"
+    profile_focus: "healthcare"
+    cv_variant: "healthcare"
+    location: "España (Remoto)"
+    work_mode: "remote"
+    employment_type: "permanent"
+    language: ["es", "en"]
+    salary:
+      min: 46000
+      max: 54000
+      currency: "EUR"
+      period: "year"
+      source_text: null
+    official_url: "https://example.com/jobs/medinterop"
+    source_urls: ["https://example.com/jobs/medinterop"]
+    company_url: null
+    source: "manual"
+    sheet_rows: []
+    applied_at: "2026-11-20"
+    last_activity_at: "2026-11-25"
+    stage: "rejected"
+    bucket: "cerrada"
+    score:
+      total: 78
+      experience: 85
+      stack: 75
+      seniority: 80
+      conditions: 75
+      strategic_interest: 75
+      scored_at: "2026-11-20T10:00:00Z"
+    company_summary: "Consultora de interoperabilidad sanitaria."
+    contacts: []
+    application_qa: []
+    rejection_reason: "position_filled"
+    learnings: "Posición cubierta rápido; conviene aplicar dentro de las primeras 48h en ofertas nicho."
+    next_action: null
+    next_action_due: null
+    history:
+      - at: "2026-11-20T10:00:00Z"
+        from_stage: null
+        to_stage: "applied"
+        event: "Candidatura enviada"
+        comment: null
+        source: "manual"
+      - at: "2026-11-25T14:00:00Z"
+        from_stage: "applied"
+        to_stage: "rejected"
+        event: "Rechazo por posición cubierta"
+        comment: "Buen encaje técnico pero ya estaban en fase final"
+        source: "manual"
+    private_notes: null

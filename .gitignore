@@ -1,0 +1,32 @@
+# Secrets & local private data (NEVER commit)
+.env
+.env.*
+!.env.example
+data/local/
+*.db
+*.sqlite
+*.sqlite3
+*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node / Vite / Frontend
+node_modules/
+dist/
+coverage/
+.vite/
+
+# OS & Editors
+.DS_Store
+*.swp
+.idea/
+.vscode/
