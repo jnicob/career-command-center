@@ -1,24 +1,24 @@
 # STATUS — career-command-center
 
-Actualizado: 2026-12-03 · Rama: `main`
+Updated: 2026-12-03 · Branch: `main`
 
-## Ahora
-- Repositorio limpio inicializado y optimizado (open-source ready), configurado localmente vía `.env` (gitignored) para leer el directorio privado externo (`CAREER_DATA_DIR`).
-- Requerimientos completos documentados en `docs/REQUIREMENTS.md`, pendientes de validación final antes de escribir el primer test en rojo.
+## Now
+- Clean, open-source-ready repository initialized in **English**, configured locally via `.env` (gitignored) to read private data from `CAREER_DATA_DIR`.
+- Full specification documented in `docs/REQUIREMENTS.md` (including 15 stages with icons/colors, searchable `application_qa`, active interview/technical practice, and **FR-12** instant EN/ES UI switcher), awaiting final validation before writing the first red test.
 
-## Hecho
-- Copiadas 22 skills relevantes desde `ai-config/skills/` a `.agents/skills/`.
-- Configurada separación estricta código vs. datos privados (`.gitignore`, `.env.example`, `.env` local, dataset demo anonimizado en `data/sample/applications/tracker.yaml`).
-- Documentadas arquitectura, reglas TDD, catálogo de 15 estados (icono + color), banco buscable `application_qa`, entrenamiento de entrevistas/pruebas técnicas y roadmap futuro (panel IA + sync/búsqueda de emails) en `AGENTS.md`, `README.md`, `DECISIONS.md` y `docs/REQUIREMENTS.md`.
+## Done
+- Copied and audited 22 curated skills from `ai-config/skills/` into `.agents/skills/` (zero PII, `__pycache__` removed).
+- Enforced strict code vs. private-data separation (`.gitignore`, `.env.example`, local `.env`, anonymized English demo dataset in `data/sample/applications/tracker.yaml`).
+- Documented English-only repo conventions, bilingual EN/ES UI requirement, stack, TDD rules, and future roadmap (AI suggestions panel + email sync) in `AGENTS.md`, `README.md`, `DECISIONS.md`, and `docs/REQUIREMENTS.md`.
 
-## Siguiente acción (próxima sesión)
-1. Validar con el usuario `docs/REQUIREMENTS.md` (ajustar cualquier detalle si hace falta).
-2. Inicializar `backend/` (Python + FastAPI + Pydantic + pytest, hexagonal ligera) y `frontend/` (Vite + React + TS + Tailwind + TanStack Query + Vitest) con un **tracer slice end-to-end en TDD** (listar ofertas + catálogo de 15 estados desde `CAREER_DATA_DIR`).
-3. Implementar iterativamente en TDD: filtros/ordenación/búsqueda → cambio manual de estado con comentario + detección `+30d ghosted` → entrada rápida → ficha de oferta + banco buscable `application_qa` → sección de entrevistas (práctica por oferta/técnica, banco STAR ES/EN, consejos por etapa) → script único `./scripts/dev.sh`.
+## Next Action (next session)
+1. Confirm any final tweaks to `docs/REQUIREMENTS.md` with the user.
+2. Scaffold `backend/` (Python + FastAPI + Pydantic v2 + pytest, lightweight hexagonal) and `frontend/` (Vite + React + TS + Tailwind + TanStack Query + Zod + Vitest + EN/ES i18n) with an **end-to-end TDD tracer slice** (stage catalog + opportunities list from `CAREER_DATA_DIR` + EN/ES toggle).
+3. Build MVP iteratively in TDD: filters/search/sorting → manual stage transitions with comments + `30d+ ghosted` detection → quick-entry form → detail sheet + global searchable `application_qa` bank → active interviews/technical practice + STAR bank (EN/ES) + stage playbooks → `./scripts/dev.sh`.
 
-## Pendientes del usuario (no bloqueantes)
-- Validar `docs/REQUIREMENTS.md` al iniciar la nueva sesión.
+## User Pending (non-blocking)
+- Final validation of `docs/REQUIREMENTS.md` at the start of the next session.
 
-## Fuentes de verdad
+## Sources of Truth
 - `docs/REQUIREMENTS.md` · `AGENTS.md` · `DECISIONS.md` · `data/sample/applications/tracker.yaml`
-- Datos locales reales configurados únicamente vía `CAREER_DATA_DIR` en `.env` (fuera de git).
+- Real personal data loaded strictly via `CAREER_DATA_DIR` in `.env` (outside git).

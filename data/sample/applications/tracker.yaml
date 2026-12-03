@@ -1,221 +1,96 @@
-# Dataset de demostración anonimizado (100% ficticio) para demos y tests.
+# Anonymized demo dataset for local previews, tests, and CI (contains NO real personal data).
 schema_version: 2
 updated_at: "2026-12-03T12:00:00Z"
 sources:
-  coverage: "sample-demo"
+  coverage: "demo-sample"
+stage_catalog:
+  saved: { label_en: "Saved", label_es: "Guardada", group: "pre_apply", icon: "bookmark", color: "slate" }
+  preparing: { label_en: "Preparing", label_es: "Preparando", group: "pre_apply", icon: "file-edit", color: "indigo" }
+  applied: { label_en: "Applied", label_es: "Aplicada", group: "waiting", icon: "send", color: "blue" }
+  viewed: { label_en: "CV Viewed", label_es: "CV visto / leído", group: "waiting", icon: "eye", color: "cyan" }
+  ghosted: { label_en: "No Response (30d+)", label_es: "Sin respuesta (+30d)", group: "waiting", icon: "clock-alert", color: "amber" }
+  on_hold: { label_en: "On Hold", label_es: "En pausa", group: "waiting", icon: "pause-circle", color: "purple" }
+  recruiter: { label_en: "Recruiter / Screening", label_es: "Recruiter / Screening", group: "active", icon: "phone", color: "teal" }
+  technical: { label_en: "Technical / Challenge", label_es: "Técnica / Prueba", group: "active", icon: "code", color: "emerald" }
+  architecture: { label_en: "Architecture / Manager", label_es: "Arquitectura / Manager", group: "active", icon: "layers", color: "green" }
+  final: { label_en: "Final / Cultural", label_es: "Final / Cultural", group: "active", icon: "award", color: "lime" }
+  offer: { label_en: "Offer Received", label_es: "Oferta recibida", group: "active", icon: "sparkles", color: "yellow" }
+  accepted: { label_en: "Accepted", label_es: "Aceptada", group: "closed", icon: "check-circle-2", color: "green" }
+  rejected: { label_en: "Rejected", label_es: "Rechazada", group: "closed", icon: "x-circle", color: "rose" }
+  withdrawn: { label_en: "Withdrawn", label_es: "Retirada por mí", group: "closed", icon: "undo-2", color: "orange" }
+  closed: { label_en: "Role Closed", label_es: "Vacante cerrada", group: "closed", icon: "archive", color: "zinc" }
 opportunities:
-  - id: "2026-12-01-acme-ai-senior-fullstack"
-    dedupe_key: "acme-ai::senior-fullstack::2026-12-01"
-    company: "Acme AI Labs"
-    role: "Senior Full-Stack Engineer (TypeScript & Python)"
-    profile_focus: "ai_platform"
-    cv_variant: "fullstack"
-    location: "Madrid, España (Remoto)"
+  - id: "2026-12-01-acme-health-interoperability-engineer"
+    dedupe_key: "acme-health::interoperability-engineer::2026-12-01"
+    company: "Acme Health Tech"
+    role: "Senior Healthcare Interoperability Engineer (HL7 / FHIR)"
+    profile_focus: "healthcare"
+    cv_variant: "healthcare"
+    location: "Remote (EU)"
     work_mode: "remote"
     employment_type: "permanent"
-    language: ["es", "en"]
-    salary:
-      min: 50000
-      max: 60000
-      currency: "EUR"
-      period: "year"
-      source_text: "50k–60k EUR"
-    official_url: "https://example.com/jobs/acme-ai-fullstack"
-    source_urls: ["https://example.com/jobs/acme-ai-fullstack"]
-    company_url: "https://example.com/companies/acme-ai"
-    source: "manual"
+    language: ["en", "es"]
+    salary: { min: 50000, max: 58000, currency: "EUR", period: "year", source_text: "50k-58k EUR" }
+    official_url: "https://example.com/jobs/acme-health-fhir"
+    source_urls: ["https://example.com/jobs/acme-health-fhir"]
+    company_url: "https://example.com/acme-health"
+    source: "sample"
     sheet_rows: []
     applied_at: "2026-12-01"
     last_activity_at: "2026-12-02"
     stage: "technical"
-    bucket: "seguimiento"
-    score:
-      total: 88
-      experience: 90
-      stack: 85
-      seniority: 90
-      conditions: 85
-      strategic_interest: 92
-      scored_at: "2026-12-01T10:00:00Z"
-    company_summary: "Startup B2B de plataformas de APIs generativas. Equipo distribuido de 25 personas."
+    bucket: "active"
+    score: { total: 88, experience: 90, stack: 85, seniority: 90, conditions: 85, strategic_interest: 90, scored_at: "2026-12-01T10:00:00Z" }
+    company_summary: "Cloud clinical interoperability platform serving European hospital networks."
     contacts:
-      - name: "Elena Demo"
-        role: "Tech Recruiter"
-        email: "elena@example.com"
-        channel: "email"
+      - { name: "Alex Demo", role: "Tech Recruiter", email: "recruiting@example.com", channel: "email" }
     application_qa:
-      - question: "¿Cuál es tu expectativa salarial y disponibilidad?"
-        answer: "Rango objetivo 50.000–55.000 € brutos/año y disponibilidad inmediata."
-        tags: ["salario", "disponibilidad"]
-        asked_at: "2026-12-01"
-      - question: "¿Qué experiencia tienes diseñando APIs en producción?"
-        answer: "Diseño end-to-end de plataforma con +300 endpoints OpenAPI, API gateway, rate-limiting y observabilidad."
-        tags: ["apis", "arquitectura", "openapi"]
+      - question: "Describe your experience with API architectures and clinical data standards."
+        answer: "Designed OpenAPI-first REST platforms, HL7/FHIR pipelines, and observable integration gateways."
+        tags: ["apis", "healthcare", "fhir"]
         asked_at: "2026-12-01"
     rejection_reason: null
     learnings: null
-    next_action: "Preparar ejercicio de arquitectura FastAPI + React para entrevista técnica"
+    next_action: "Prepare technical interview on API design and FHIR message mapping"
     next_action_due: "2026-12-06"
     history:
-      - at: "2026-12-01T10:00:00Z"
-        from_stage: null
-        to_stage: "applied"
-        event: "Candidatura enviada"
-        comment: null
-        source: "manual"
-      - at: "2026-12-02T15:00:00Z"
-        from_stage: "applied"
-        to_stage: "technical"
-        event: "Paso a entrevista técnica"
-        comment: "Screening muy positivo; convocan live coding + diseño de API"
-        source: "manual"
-    private_notes: "Repasar patrones de caching en TanStack Query y límites de concurrencia en FastAPI."
-
-  - id: "2026-11-15-cloudbox-senior-frontend"
-    dedupe_key: "cloudbox::senior-frontend::2026-11-15"
-    company: "CloudBox Demo"
-    role: "Senior Frontend Engineer (React)"
-    profile_focus: "frontend"
+      - { at: "2026-12-01T09:00:00Z", from_stage: null, to_stage: "applied", event: "Application submitted", comment: null, source: "sample" }
+      - { at: "2026-12-02T14:00:00Z", from_stage: "applied", to_stage: "technical", event: "Invited to technical interview", comment: "Strong screening fit", source: "sample" }
+    private_notes: "Review API platform and healthcare interoperability STAR stories."
+  - id: "2026-11-15-nimbus-ai-fullstack-engineer"
+    dedupe_key: "nimbus-ai::fullstack-engineer::2026-11-15"
+    company: "Nimbus AI"
+    role: "Senior Full-Stack Engineer (React + Python)"
+    profile_focus: "ai_platform"
     cv_variant: "fullstack"
-    location: "España (Remoto)"
+    location: "Remote (Spain)"
     work_mode: "remote"
     employment_type: "permanent"
     language: ["en"]
-    salary:
-      min: 48000
-      max: 55000
-      currency: "EUR"
-      period: "year"
-      source_text: null
-    official_url: "https://example.com/jobs/cloudbox-fe"
-    source_urls: ["https://example.com/jobs/cloudbox-fe"]
-    company_url: null
-    source: "manual"
+    salary: { min: 48000, max: 55000, currency: "EUR", period: "year", source_text: "48k-55k EUR" }
+    official_url: "https://example.com/jobs/nimbus-ai-fullstack"
+    source_urls: ["https://example.com/jobs/nimbus-ai-fullstack"]
+    company_url: "https://example.com/nimbus-ai"
+    source: "sample"
     sheet_rows: []
     applied_at: "2026-11-15"
     last_activity_at: "2026-11-28"
     stage: "on_hold"
-    bucket: "en_espera"
-    score: null
-    company_summary: "Producto SaaS internacional; proceso pausado por cierre fiscal hasta enero."
+    bucket: "waiting"
+    score: { total: 82, experience: 85, stack: 80, seniority: 85, conditions: 80, strategic_interest: 85, scored_at: "2026-11-15T10:00:00Z" }
+    company_summary: "Developer-experience startup building LLM agent orchestration tooling."
     contacts:
-      - name: "Carlos Scout"
-        role: "Scout"
-        email: "carlos@example.com"
-        channel: "email"
-    application_qa: []
+      - { name: "Sam Sample", role: "Hiring Manager", email: "hiring@example.com", channel: "email" }
+    application_qa:
+      - question: "What is your target gross annual salary?"
+        answer: "48,000-55,000 EUR depending on scope and total compensation package."
+        tags: ["salary", "compensation"]
+        asked_at: "2026-11-15"
     rejection_reason: null
-    learnings: null
-    next_action: "Consultar novedades tras reapertura de presupuestos en enero"
+    learnings: "Process paused until January due to end-of-year hiring freeze."
+    next_action: "Follow up on process resumption in January"
     next_action_due: "2027-01-11"
     history:
-      - at: "2026-11-15T12:00:00Z"
-        from_stage: null
-        to_stage: "applied"
-        event: "Candidatura enviada"
-        comment: null
-        source: "manual"
-      - at: "2026-11-28T11:00:00Z"
-        from_stage: "applied"
-        to_stage: "on_hold"
-        event: "Proceso en pausa hasta enero"
-        comment: "Pausan contrataciones hasta Q1"
-        source: "manual"
-    private_notes: null
-
-  - id: "2026-10-12-legacycorp-fullstack"
-    dedupe_key: "legacycorp::fullstack::2026-10-12"
-    company: "LegacyCorp"
-    role: "Full-Stack Developer"
-    profile_focus: "fullstack"
-    cv_variant: "fullstack"
-    location: "España (Remoto)"
-    work_mode: "remote"
-    employment_type: "permanent"
-    language: ["es"]
-    salary:
-      min: null
-      max: null
-      currency: null
-      period: null
-      source_text: null
-    official_url: "https://example.com/jobs/legacycorp"
-    source_urls: ["https://example.com/jobs/legacycorp"]
-    company_url: null
-    source: "manual"
-    sheet_rows: []
-    applied_at: "2026-10-12"
-    last_activity_at: "2026-10-12"
-    stage: "ghosted"
-    bucket: "cerrada"
-    score: null
-    company_summary: null
-    contacts: []
-    application_qa: []
-    rejection_reason: "no_response_30d"
-    learnings: null
-    next_action: null
-    next_action_due: null
-    history:
-      - at: "2026-10-12T09:00:00Z"
-        from_stage: null
-        to_stage: "applied"
-        event: "Candidatura enviada"
-        comment: null
-        source: "manual"
-    private_notes: "Más de 30 días sin respuesta."
-
-  - id: "2026-11-20-medinterop-hl7-engineer"
-    dedupe_key: "medinterop::hl7-engineer::2026-11-20"
-    company: "MedInterop Health"
-    role: "Healthcare Integration Engineer (HL7 / FHIR)"
-    profile_focus: "healthcare"
-    cv_variant: "healthcare"
-    location: "España (Remoto)"
-    work_mode: "remote"
-    employment_type: "permanent"
-    language: ["es", "en"]
-    salary:
-      min: 46000
-      max: 54000
-      currency: "EUR"
-      period: "year"
-      source_text: null
-    official_url: "https://example.com/jobs/medinterop"
-    source_urls: ["https://example.com/jobs/medinterop"]
-    company_url: null
-    source: "manual"
-    sheet_rows: []
-    applied_at: "2026-11-20"
-    last_activity_at: "2026-11-25"
-    stage: "rejected"
-    bucket: "cerrada"
-    score:
-      total: 78
-      experience: 85
-      stack: 75
-      seniority: 80
-      conditions: 75
-      strategic_interest: 75
-      scored_at: "2026-11-20T10:00:00Z"
-    company_summary: "Consultora de interoperabilidad sanitaria."
-    contacts: []
-    application_qa: []
-    rejection_reason: "position_filled"
-    learnings: "Posición cubierta rápido; conviene aplicar dentro de las primeras 48h en ofertas nicho."
-    next_action: null
-    next_action_due: null
-    history:
-      - at: "2026-11-20T10:00:00Z"
-        from_stage: null
-        to_stage: "applied"
-        event: "Candidatura enviada"
-        comment: null
-        source: "manual"
-      - at: "2026-11-25T14:00:00Z"
-        from_stage: "applied"
-        to_stage: "rejected"
-        event: "Rechazo por posición cubierta"
-        comment: "Buen encaje técnico pero ya estaban en fase final"
-        source: "manual"
+      - { at: "2026-11-15T10:00:00Z", from_stage: null, to_stage: "applied", event: "Application submitted", comment: null, source: "sample" }
+      - { at: "2026-11-28T11:00:00Z", from_stage: "applied", to_stage: "on_hold", event: "Hiring paused until January", comment: "Check back after holidays", source: "sample" }
     private_notes: null

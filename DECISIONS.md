@@ -1,15 +1,21 @@
 # DECISIONS — career-command-center
 
-Historial breve de decisiones técnicas y de producto (≤6 líneas por entrada).
+Short architecture and product decision log (≤6 lines per entry).
 
-## 2026-12-03 — Repositorio separado y limpio (open-source ready) desacoplado de datos privados [decisión]
-- **Contexto:** Evaluar publicar el tablero en el futuro para visibilidad técnica y utilidad comunitaria sin riesgo de filtrar datos privados del historial de git.
-- **Hallazgo / Descartado:** Descartado publicar `career-data-private` (contiene historial con CVs, preferencias salariales y notas privadas).
-- **Decisión:** Crear `career-command-center` como repo limpio con `CAREER_DATA_DIR` configurable vía `.env` (gitignored), dataset ficticio en `data/sample/` para demos/CI y publicación pública prevista al madurar el MVP.
+## 2026-12-03 — English-only repository, bilingual EN/ES UI, and versioned `.agents/skills/` [decision]
+- **Context:** Prepare the repository to be open-sourced as a technical portfolio piece while supporting job searches and interviews in both English and Spanish.
+- **Findings / Discarded:** Discarded keeping repository docs in Spanish (limits public reach) and discarded keeping skills external-only (hides AI-assisted engineering practices). Verified zero PII/personal paths in copied skills and removed `__pycache__`.
+- **Decision:** Keep all repository code, comments, docs, specs, sample data, and commits strictly in **English**; add **FR-12** for an instant **EN / ES UI switcher**; keep the 22 curated skills versioned under `.agents/skills/`.
+- **Refs:** `AGENTS.md`, `README.md`, `docs/REQUIREMENTS.md`.
+
+## 2026-12-03 — Separate clean repository (open-source ready) decoupled from private data [decision]
+- **Context:** Enable publishing the dashboard publicly later without risking private data leaks from git history.
+- **Findings / Discarded:** Discarded making `career-data-private` public (git history includes CVs, salary targets, and private notes).
+- **Decision:** Create `career-command-center` as a clean standalone repo reading `CAREER_DATA_DIR` from `.env` (gitignored), with an anonymized demo dataset in `data/sample/` for demos/CI and public release planned once the MVP matures.
 - **Refs:** `AGENTS.md`, `.env.example`, `docs/REQUIREMENTS.md`.
 
-## 2026-12-03 — Stack y arquitectura: FastAPI hexagonal ligera + Vite/React/TS + 15 estados + banco Q&A [decisión]
-- **Contexto:** Cerrar alcance y contrato funcional antes de iniciar la implementación en TDD.
-- **Hallazgo / Descartado:** Descartado Next.js (innecesario para app local), MongoDB y DDD pesado con boilerplate.
-- **Decisión:** Backend Python + FastAPI + Pydantic + pytest (`domain/`, `application/`, `infrastructure/`, puerto `OfferRepository` sobre YAML intercambiable a SQLite), frontend Vite + React + TS + Tailwind + TanStack Query + Vitest, 15 estados con icono/color, banco buscable `application_qa` y módulo de práctica de entrevistas/pruebas técnicas. Panel IA y sync de emails anotados como etapa futura.
+## 2026-12-03 — Stack & scope: lightweight hexagonal FastAPI + Vite/React/TS + 15 stages + Q&A bank [decision]
+- **Context:** Lock technical stack and MVP boundaries before starting TDD implementation.
+- **Findings / Discarded:** Discarded Next.js (unnecessary for a 100% local app), MongoDB, and heavy DDD boilerplate.
+- **Decision:** Python + FastAPI + Pydantic v2 + pytest (`domain/`, `application/`, `infrastructure/`, `OfferRepository` over YAML swappable to SQLite), Vite + React + TS + Tailwind + TanStack Query + Zod + Vitest, 15 stages with icons/colors, searchable `application_qa` bank, and active interview/technical practice. AI suggestions panel and email sync logged as post-MVP roadmap items.
 - **Refs:** `docs/REQUIREMENTS.md`.

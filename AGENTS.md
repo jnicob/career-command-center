@@ -1,31 +1,37 @@
 # AGENTS.md — Career Command Center
 
-Tablero de mando local (open-source ready) para seguimiento de candidaturas, banco de preguntas/respuestas de aplicaciones, preparación de entrevistas y práctica técnica.
+Local-first, open-source-ready command center for job application tracking, reusable application Q&A, interview preparation, and technical practice.
 
-## Stack y arquitectura (cerrada)
+## Language Policy
+
+- **Repository artifacts (code, comments, identifiers, docs, specs, tests, commit messages, sample data):** strictly **English**.
+- **User chat:** respond in **Spanish** when conversing with the owner (unless asked otherwise).
+- **Application UI:** **bilingual (EN / ES)** with an instant top-bar language switcher so interviews and preparation work smoothly in both languages.
+
+## Locked Stack & Architecture
 
 - **Backend (`backend/`):** Python 3.11+ + FastAPI + Pydantic v2 + pytest.
-  - **Arquitectura hexagonal ligera** (sin boilerplate DDD pesado): `domain/` (entidades, enums, reglas), `application/` (casos de uso + puertos como `OfferRepository`), `infrastructure/` (adaptadores YAML/JSON hoy, SQLite mañana, FastAPI routers).
-- **Frontend (`frontend/`):** Vite + React + TypeScript + Tailwind CSS + TanStack Query + Zod + Vitest (sin Next.js).
-  - Soporte navegador: últimos 2 releases de Chrome/Firefox/Edge modernos (app local desktop-first con layout responsive).
-- **Datos desacoplados:** el código nunca guarda datos privados. Lee `CAREER_DATA_DIR` desde `.env` (por defecto `./data/sample` para demos/CI; en local apunta a datos privados gitignored o `career-data-private`).
+  - **Lightweight hexagonal architecture** (no heavy DDD boilerplate): `domain/` (entities, enums, pure rules — zero framework/YAML imports), `application/` (use cases + ports such as `OfferRepository`), `infrastructure/` (atomic YAML adapter first, SQLite-ready later, FastAPI routers/DTOs).
+- **Frontend (`frontend/`):** Vite + React + TypeScript + Tailwind CSS + TanStack Query + Zod + Vitest (no Next.js).
+  - Browser target: latest 2 releases of modern Chrome/Firefox/Edge (desktop-first responsive local app).
+- **Decoupled Data:** this repo never stores private data. It reads `CAREER_DATA_DIR` from `.env` (defaults to `./data/sample` for demos/CI; locally points to a gitignored or external private data directory).
 
-## Reglas de desarrollo
+## Development Rules
 
-- **TDD obligatorio:** test en rojo → implementación mínima → verde → verificación.
-- **Privacidad estricta:** nunca commitear `.env`, `data/local/`, datos reales de candidaturas, correos personales, DNI ni secretos.
-- **Skills locales disponibles:** `.agents/skills/` (copiadas desde `ai-config`). Consultar la skill correspondiente antes de implementar cada capa (`nico-python`, `nico-api-design`, `nico-tanstack-query`, `nico-testing`, `nico-forms-inputs`, `nico-accessibility`, `nico-ui-ux`, `nico-vitest`, `run-interview-practice`).
-- **Commits:** pequeños, descriptivos (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`) y solo cuando el usuario lo indique (salvo checkpoints de `STATUS.md`/`DECISIONS.md`).
+- **Strict TDD:** red test → minimal implementation → green → verify.
+- **Strict Privacy:** never commit `.env`, `data/local/`, real applications, personal emails, IDs, or secrets.
+- **Repository Skills:** `.agents/skills/` contains 22 versioned skills copied from `ai-config`. Load the relevant skill before implementing each layer (`nico-python`, `nico-api-design`, `nico-testing`, `nico-typescript`, `nico-react-nextjs`, `nico-tailwind`, `nico-tanstack-query`, `nico-zod`, `nico-forms-inputs`, `nico-accessibility`, `nico-ui-ux`, `nico-vitest`, `run-interview-practice`).
+- **Commits:** small, descriptive (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`) and only when requested by the user (except `STATUS.md`/`DECISIONS.md` checkpoints).
 
-## Comandos de verificación (objetivo tras scaffold)
+## Target Verification Commands (after scaffold)
 
-- Backend: `pytest` (tests de dominio/casos de uso con `InMemoryOfferRepository` + tests de API FastAPI).
-- Frontend: `npm run typecheck` (`tsc --noEmit`) y `npm test` (`vitest run`).
-- Arranque local en un comando: `./scripts/dev.sh` (o `make dev`).
+- Backend: `pytest` (domain/use-case tests with `InMemoryOfferRepository` + FastAPI endpoint tests).
+- Frontend: `npm run typecheck` (`tsc --noEmit`) and `npm test` (`vitest run`).
+- One-command local startup: `./scripts/dev.sh` (or `make dev`).
 
-## Fuentes de verdad
+## Sources of Truth
 
-- Requerimientos funcionales y backlog: `docs/REQUIREMENTS.md`
-- Estado actual: `STATUS.md`
-- Decisiones de arquitectura: `DECISIONS.md`
-  *(Consultar on-demand con `grep -iE "^## |<tema>" DECISIONS.md`).*
+- Functional/non-functional specification & roadmap: `docs/REQUIREMENTS.md`
+- Current operational status: `STATUS.md`
+- Architecture & product decisions: `DECISIONS.md`
+  *(Query on demand with `grep -iE "^## |<topic>" DECISIONS.md`.)*

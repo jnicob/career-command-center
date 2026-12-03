@@ -1,26 +1,29 @@
 # Career Command Center
 
-Tablero de mando local para gestionar candidaturas laborales, reutilizar respuestas a formularios de aplicación, preparar fichas de empresa/puesto y entrenar entrevistas técnicas y behavioral.
+Local-first, open-source-ready command center to track job applications end-to-end, reuse answers to recurring application form questions, keep company/role briefs at hand during calls, and practice interviews and technical challenges.
 
-## Características clave
+## Key Features
 
-- **Embudo visual de 15 estados** con icono y color por estado, detección automática de procesos sin respuesta (>30 días → `ghosted`), pausa con recordatorio (`on_hold`) y cambio manual auditado con comentarios.
-- **Filtros, búsqueda y ordenación** por estado, fecha, perfil/foco, empresa o puesto.
-- **Entrada rápida** compatible con altas desde el tablero o desde agentes de IA (archivo YAML versionable).
-- **Banco buscable de preguntas/respuestas de formularios (`application_qa`)** para no perder ni repetir respuestas clave entre candidaturas.
-- **Ficha de entrevista + práctica activa:** resumen de oferta/empresa, contactos, links, historial, entrenamiento por oferta, pruebas técnicas y banco de historias STAR (ES y EN) con consejos por etapa.
-- **Privacidad por diseño:** el repositorio no incluye datos personales; lee `CAREER_DATA_DIR` desde `.env` y trae un dataset ficticio en `data/sample/` para pruebas y demo.
+- **15-Stage Pipeline with Icons & Colors:** visual funnel covering pre-application, waiting, active interview stages, paused processes (`on_hold`), closures, and automatic `30+ days no-response` (`ghosted`) detection.
+- **Filtering, Search & Sorting:** combine filters by stage, date range, profile focus, source, and pending reminders; instant search by company/role/notes; sort by stage, application date, last activity, score, or company.
+- **Audited Manual Stage Transitions:** update any application's stage with contextual comments, rejection reasons, learnings, and follow-up reminders stored in an immutable `history[]` timeline.
+- **Quick Entry & Agent Compatibility:** add opportunities via UI or AI agents against the same human-readable YAML store (`applications/tracker.yaml`).
+- **Searchable Application Q&A Bank (`application_qa`):** store answers submitted in application forms (salary expectations, availability, motivation, domain fit) and search/copy them across all applications.
+- **Active Interview & Technical Practice:** per-opportunity interview preparation (compatible with `run-interview-practice`), technical/architecture practice checklists, bilingual STAR story bank (EN/ES), and stage-specific playbooks.
+- **Instant Bilingual UI (EN / ES):** one-click language switcher so you can prepare and run interviews seamlessly in English or Spanish.
+- **Privacy by Design:** zero personal data lives in this repository. Local data is loaded via `CAREER_DATA_DIR` from `.env` (gitignored), with an anonymized demo dataset in `data/sample/`.
 
-## Arquitectura
+## Architecture
 
-- **Backend (`backend/`):** Python + FastAPI + Pydantic + pytest con arquitectura hexagonal ligera (`domain/`, `application/`, `infrastructure/`) y puerto `OfferRepository` (implementación inicial YAML, intercambiable a SQLite).
-- **Frontend (`frontend/`):** Vite + React + TypeScript + Tailwind CSS + TanStack Query + Vitest.
+- **Backend (`backend/`):** Python 3.11+ + FastAPI + Pydantic v2 + pytest using **lightweight hexagonal architecture** (`domain/`, `application/`, `infrastructure/`) behind an `OfferRepository` port (YAML adapter first, SQLite-ready).
+- **Frontend (`frontend/`):** Vite + React + TypeScript + Tailwind CSS + TanStack Query + Zod + Vitest.
+- **AI-Assisted Engineering (`.agents/skills/`):** includes 22 curated agent skills for Python, API design, React/TypeScript, Tailwind, TanStack Query, Zod, Vitest, TDD, accessibility, security, and interview practice.
 
-## Configuración local
+## Local Setup
 
 ```bash
 cp .env.example .env
-# Opcional: editar CAREER_DATA_DIR en .env para apuntar a tu directorio privado
+# Optional: point CAREER_DATA_DIR in .env to your private career data directory
 ```
 
-Consulta la especificación completa y el roadmap en [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+See [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) for the full functional/non-functional specification and future roadmap.
