@@ -57,6 +57,16 @@ export async function fetchStageCatalog(
   return parseStageCatalogResponse(payload);
 }
 
+export type SortField =
+  | "company"
+  | "stage"
+  | "last_activity_at"
+  | "applied_at"
+  | "next_action_due"
+  | "score";
+
+export type SortDirection = "asc" | "desc";
+
 export interface OpportunityListParams {
   readonly limit?: number;
   readonly cursor?: string | null;
@@ -69,6 +79,8 @@ export interface OpportunityListParams {
   readonly staleOnly?: boolean;
   readonly dateFrom?: string;
   readonly dateTo?: string;
+  readonly sortBy?: SortField;
+  readonly sortDir?: SortDirection;
   readonly signal?: AbortSignal;
 }
 
@@ -84,6 +96,8 @@ export async function fetchOpportunities({
   staleOnly = false,
   dateFrom = "",
   dateTo = "",
+  sortBy = "last_activity_at",
+  sortDir = "desc",
   signal,
 }: OpportunityListParams = {}): Promise<OpportunityListResponse> {
   const params = new URLSearchParams();
@@ -98,6 +112,8 @@ export async function fetchOpportunities({
   if (staleOnly) params.set("stale_only", "true");
   if (dateFrom) params.set("date_from", dateFrom);
   if (dateTo) params.set("date_to", dateTo);
+  params.set("sort_by", sortBy);
+  params.set("sort_dir", sortDir);
 
   const payload = await fetchJson(`/api/opportunities?${params.toString()}`, {
     signal,

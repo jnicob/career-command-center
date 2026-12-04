@@ -131,3 +131,24 @@ def test_opportunities_endpoint_supports_stage_counts_and_combinable_filters() -
     assert "healthcare" in body["available_focuses"]
     assert "sample" in body["available_sources"]
 
+
+def test_opportunities_endpoint_supports_sorting_params() -> None:
+    repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
+    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    client = TestClient(app)
+
+    desc_company = client.get("/api/opportunities?sort_by=company&sort_dir=desc")
+    assert desc_company.status_code == 200
+    assert [i["company"] for i in desc_company.json()["items"]] == [
+        "Nimbus AI",
+        "Acme Health Tech",
+    ]
+
+    asc_score = client.get("/api/opportunities?sort_by=score&sort_dir=asc")
+    assert asc_score.status_code == 200
+    assert [i["company"] for i in asc_score.json()["items"]] == [
+        "Nimbus AI",
+        "Acme Health Tech",
+    ]
+
+

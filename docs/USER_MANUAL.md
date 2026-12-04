@@ -102,9 +102,10 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 
 ---
 
-## 5. Opportunities List & External Links
+## 5. Opportunities List, Sorting & External Links
 
 - Each row displays **Company & Role**, **Stage** (icon + color + localized label), **Focus & Location**, **Last Activity**, **Next Action**, and **Score**.
+- **Multi-Column Sorting:** Click any sortable table header (**Company & Role**, **Stage**, **Last Activity**, **Next Action**, **Score**) or use the **Sort by** selector + **ASC / DESC** toggle above the table (also supports **Application date**). Missing values (such as unscored opportunities or missing due dates) always stay at the bottom regardless of sort direction.
 - **30d+ No-Response Badge:** Opportunities in `applied` or `viewed` whose `last_activity_at` is more than 30 days old are automatically flagged non-destructively with a `30d+ stale` / `Sin respuesta +30d` badge.
 - **External Link Fallback:** When an opportunity has a valid `http(s)` URL, a clickable icon appears next to the company name using this fallback order:
   1. `official_url` (job posting icon)

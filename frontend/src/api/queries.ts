@@ -1,6 +1,11 @@
 import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 
-import { fetchOpportunities, fetchStageCatalog } from "./client";
+import {
+  type SortDirection,
+  type SortField,
+  fetchOpportunities,
+  fetchStageCatalog,
+} from "./client";
 import type { StageCode, StageGroup } from "./schemas";
 
 export interface OpportunityListFilterKey {
@@ -15,6 +20,8 @@ export interface OpportunityListFilterKey {
   readonly staleOnly: boolean;
   readonly dateFrom: string;
   readonly dateTo: string;
+  readonly sortBy: SortField;
+  readonly sortDir: SortDirection;
 }
 
 export const stageKeys = {
@@ -52,6 +59,8 @@ export function opportunityListQueryOptions(
     staleOnly: Boolean(params.staleOnly),
     dateFrom: params.dateFrom ?? "",
     dateTo: params.dateTo ?? "",
+    sortBy: params.sortBy ?? "last_activity_at",
+    sortDir: params.sortDir ?? "desc",
   };
   return queryOptions({
     queryKey: opportunityKeys.list(normalized),

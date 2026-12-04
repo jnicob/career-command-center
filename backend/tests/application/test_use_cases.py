@@ -8,8 +8,11 @@ from career_command_center.application.use_cases import (
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
     OpportunityFilters,
+    SortDirection,
+    SortField,
 )
 from career_command_center.domain.errors import InvalidPaginationError
+from career_command_center.domain.opportunity import Score
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.repositories.in_memory import InMemoryOfferRepository
 from tests.factories import make_opportunity
@@ -174,4 +177,60 @@ def test_list_opportunities_returns_stage_counts_facets_and_applies_combinable_f
         )
     )
     assert [i.opportunity.id for i in by_date_and_source.items] == ["opp-3"]
+
+
+def test_list_opportunities_sorts_by_company_stage_activity_score_and_sinks_nulls() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="opp-c",
+                company="Zeta Inc",
+                stage=Stage.SAVED,
+                last_activity_at=date(2026, 12, 1),
+                score=Score(total=70),
+                next_action_due=None,
+            ),
+            make_opportunity(
+                id="opp-a",
+                company="Alpha Labs",
+                stage=Stage.TECHNICAL,
+                last_activity_at=date(2026, 12, 3),
+                score=Score(total=95),
+                next_action_due=date(2026, 12, 6),
+            ),
+            make_opportunity(
+                id="opp-b",
+                company="Beta Corp",
+                stage=Stage.APPLIED,
+                last_activity_at=date(2026, 12, 2),
+                score=None,
+                next_action_due=date(2026, 12, 4),
+            ),
+        ]
+    )
+    use_case = ListOpportunitiesUseCase(repo=repo, today_provider=lambda: date(2026, 12, 3))
+
+    by_company_asc = use_case.execute(sort_by=SortField.COMPANY, sort_dir=SortDirection.ASC)
+    assert [i.opportunity.id for i in by_company_asc.items] == ["opp-a", "opp-b", "opp-c"]
+
+    by_stage_asc = use_case.execute(sort_by=SortField.STAGE, sort_dir=SortDirection.ASC)
+    assert [i.opportunity.id for i in by_stage_asc.items] == ["opp-c", "opp-b", "opp-a"]
+
+    by_activity_desc = use_case.execute(
+        sort_by=SortField.LAST_ACTIVITY, sort_dir=SortDirection.DESC
+    )
+    assert [i.opportunity.id for i in by_activity_desc.items] == ["opp-a", "opp-b", "opp-c"]
+
+    # Null score sinks to the bottom in BOTH asc and desc
+    by_score_desc = use_case.execute(sort_by=SortField.SCORE, sort_dir=SortDirection.DESC)
+    assert [i.opportunity.id for i in by_score_desc.items] == ["opp-a", "opp-c", "opp-b"]
+    by_score_asc = use_case.execute(sort_by=SortField.SCORE, sort_dir=SortDirection.ASC)
+    assert [i.opportunity.id for i in by_score_asc.items] == ["opp-c", "opp-a", "opp-b"]
+
+    # Null next_action_due sinks to bottom
+    by_due_asc = use_case.execute(
+        sort_by=SortField.NEXT_ACTION_DUE, sort_dir=SortDirection.ASC
+    )
+    assert [i.opportunity.id for i in by_due_asc.items] == ["opp-b", "opp-a", "opp-c"]
+
 

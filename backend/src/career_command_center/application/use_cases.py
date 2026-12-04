@@ -3,11 +3,13 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from enum import Enum
 
 from career_command_center.application.ports import OfferRepository
 from career_command_center.domain.errors import InvalidPaginationError
 from career_command_center.domain.opportunity import DEFAULT_STALE_DAYS, Opportunity
 from career_command_center.domain.stages import (
+    STAGE_CATALOG,
     Stage,
     StageDefinition,
     StageGroup,
@@ -16,6 +18,20 @@ from career_command_center.domain.stages import (
 
 DEFAULT_PAGE_LIMIT = 100
 MAX_PAGE_LIMIT = 500
+
+
+class SortField(str, Enum):
+    COMPANY = "company"
+    STAGE = "stage"
+    LAST_ACTIVITY = "last_activity_at"
+    APPLIED_AT = "applied_at"
+    NEXT_ACTION_DUE = "next_action_due"
+    SCORE = "score"
+
+
+class SortDirection(str, Enum):
+    ASC = "asc"
+    DESC = "desc"
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +123,46 @@ def _matches_filters(view: OpportunityView, filters: OpportunityFilters) -> bool
     return True
 
 
+def _sort_views(
+    views: list[OpportunityView],
+    sort_by: SortField,
+    sort_dir: SortDirection,
+) -> list[OpportunityView]:
+    reverse = sort_dir == SortDirection.DESC
+
+    def primary_value(view: OpportunityView) -> object | None:
+        opp = view.opportunity
+        if sort_by == SortField.COMPANY:
+            return opp.company.lower()
+        if sort_by == SortField.STAGE:
+            return STAGE_CATALOG[opp.stage].order
+        if sort_by == SortField.LAST_ACTIVITY:
+            return opp.last_activity_at
+        if sort_by == SortField.APPLIED_AT:
+            return opp.applied_at
+        if sort_by == SortField.NEXT_ACTION_DUE:
+            return opp.next_action_due
+        if sort_by == SortField.SCORE:
+            return opp.score.total if opp.score is not None else None
+        return None
+
+    present: list[tuple[object, OpportunityView]] = []
+    missing: list[OpportunityView] = []
+    for view in views:
+        val = primary_value(view)
+        if val is None:
+            missing.append(view)
+        else:
+            present.append((val, view))
+
+    # Stable deterministic tie-breaker before applying primary sort
+    present.sort(key=lambda item: (item[1].opportunity.company.lower(), item[1].opportunity.id))
+    present.sort(key=lambda item: item[0], reverse=reverse)  # type: ignore[arg-type, return-value]
+    missing.sort(key=lambda view: (view.opportunity.company.lower(), view.opportunity.id))
+
+    return [view for _, view in present] + missing
+
+
 class ListOpportunitiesUseCase:
     def __init__(
         self,
@@ -124,6 +180,8 @@ class ListOpportunitiesUseCase:
         limit: int = DEFAULT_PAGE_LIMIT,
         cursor: str | None = None,
         filters: OpportunityFilters | None = None,
+        sort_by: SortField = SortField.LAST_ACTIVITY,
+        sort_dir: SortDirection = SortDirection.DESC,
     ) -> OpportunityListResult:
         if limit < 1 or limit > MAX_PAGE_LIMIT:
             raise InvalidPaginationError(
@@ -183,8 +241,9 @@ class ListOpportunitiesUseCase:
             )
 
         filtered_views = [v for v in all_views if _matches_filters(v, active_filters)]
-        total = len(filtered_views)
-        page_items = tuple(filtered_views[offset : offset + limit])
+        sorted_views = _sort_views(filtered_views, sort_by=sort_by, sort_dir=sort_dir)
+        total = len(sorted_views)
+        page_items = tuple(sorted_views[offset : offset + limit])
         next_offset = offset + limit
         next_cursor = str(next_offset) if next_offset < total else None
 

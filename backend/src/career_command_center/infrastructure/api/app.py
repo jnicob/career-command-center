@@ -14,6 +14,8 @@ from career_command_center.application.use_cases import (
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
     OpportunityFilters,
+    SortDirection,
+    SortField,
 )
 from career_command_center.domain.errors import (
     DomainError,
@@ -131,6 +133,8 @@ def create_app(
         stale_only: bool = Query(default=False),
         date_from: date | None = Query(default=None),
         date_to: date | None = Query(default=None),
+        sort_by: SortField = Query(default=SortField.LAST_ACTIVITY),
+        sort_dir: SortDirection = Query(default=SortDirection.DESC),
     ) -> OpportunityListResponseDTO:
         filters = OpportunityFilters(
             stages=tuple(stage or ()),
@@ -143,7 +147,13 @@ def create_app(
             date_from=date_from,
             date_to=date_to,
         )
-        result = list_opportunities_uc.execute(limit=limit, cursor=cursor, filters=filters)
+        result = list_opportunities_uc.execute(
+            limit=limit,
+            cursor=cursor,
+            filters=filters,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+        )
         return OpportunityListResponseDTO.from_result(result)
 
     return app

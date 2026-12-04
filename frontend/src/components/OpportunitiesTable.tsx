@@ -1,5 +1,13 @@
-import { ClockAlert, ExternalLink, Globe } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ClockAlert,
+  ExternalLink,
+  Globe,
+} from "lucide-react";
 
+import type { SortDirection, SortField } from "../api/client";
 import type { OpportunitySummary, StageCode, StageDefinition } from "../api/schemas";
 import { useLocale } from "../i18n/LocaleContext";
 import { StageBadge } from "./StageBadge";
@@ -33,13 +41,60 @@ function resolveOpportunityLink(
 export interface OpportunitiesTableProps {
   readonly opportunities: readonly OpportunitySummary[];
   readonly stageByCode: ReadonlyMap<StageCode, StageDefinition>;
+  readonly sortBy: SortField;
+  readonly sortDir: SortDirection;
+  readonly onSortChange: (field: SortField) => void;
 }
 
 export function OpportunitiesTable({
   opportunities,
   stageByCode,
+  sortBy,
+  sortDir,
+  onSortChange,
 }: OpportunitiesTableProps) {
   const { locale, t } = useLocale();
+
+  const renderSortHeader = (field: SortField, label: string, alignRight = false) => {
+    const isActive = sortBy === field;
+    const ariaSort: "ascending" | "descending" | "none" = isActive
+      ? sortDir === "asc"
+        ? "ascending"
+        : "descending"
+      : "none";
+
+    return (
+      <th
+        scope="col"
+        aria-sort={ariaSort}
+        className={[
+          "border-b border-slate-200 px-4 py-3",
+          alignRight ? "text-right" : "text-left",
+        ].join(" ")}
+      >
+        <button
+          type="button"
+          onClick={() => onSortChange(field)}
+          className={[
+            "inline-flex cursor-pointer items-center gap-1 font-semibold uppercase tracking-wide transition-colors duration-150 hover:text-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none",
+            alignRight ? "flex-row-reverse" : "",
+            isActive ? "text-sky-900" : "text-slate-700",
+          ].join(" ")}
+        >
+          <span>{label}</span>
+          {isActive ? (
+            sortDir === "asc" ? (
+              <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+            ) : (
+              <ArrowDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+            )
+          ) : (
+            <ArrowUpDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          )}
+        </button>
+      </th>
+    );
+  };
 
   if (opportunities.length === 0) {
     return (
@@ -61,24 +116,14 @@ export function OpportunitiesTable({
         <caption className="sr-only">{t("opportunitiesCaption")}</caption>
         <thead className="bg-slate-100 text-xs font-semibold tracking-wide text-slate-700 uppercase">
           <tr>
-            <th scope="col" className="border-b border-slate-200 px-4 py-3">
-              {t("colCompanyRole")}
-            </th>
-            <th scope="col" className="border-b border-slate-200 px-4 py-3">
-              {t("colStage")}
-            </th>
+            {renderSortHeader("company", t("colCompanyRole"))}
+            {renderSortHeader("stage", t("colStage"))}
             <th scope="col" className="border-b border-slate-200 px-4 py-3">
               {t("colFocusLocation")}
             </th>
-            <th scope="col" className="border-b border-slate-200 px-4 py-3">
-              {t("colActivity")}
-            </th>
-            <th scope="col" className="border-b border-slate-200 px-4 py-3">
-              {t("colNextAction")}
-            </th>
-            <th scope="col" className="border-b border-slate-200 px-4 py-3 text-right">
-              {t("colScore")}
-            </th>
+            {renderSortHeader("last_activity_at", t("colActivity"))}
+            {renderSortHeader("next_action_due", t("colNextAction"))}
+            {renderSortHeader("score", t("colScore"), true)}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">

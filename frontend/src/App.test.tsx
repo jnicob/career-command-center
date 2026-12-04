@@ -299,4 +299,40 @@ describe("Career Command Center tracer slice UI", () => {
       expect(screen.queryByText("Nimbus AI")).not.toBeInTheDocument();
     });
   });
+
+  it("sorts by clicking column headers and updates aria-sort + API query params", async () => {
+    const user = userEvent.setup();
+    const requestedUrls: string[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      requestedUrls.push(url);
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+
+    const companyButton = screen.getByRole("button", { name: /company & role/i });
+    await user.click(companyButton);
+    await waitFor(() => {
+      expect(
+        requestedUrls.some((url) => url.includes("sort_by=company&sort_dir=asc")),
+      ).toBe(true);
+    });
+    expect(companyButton.closest("th")).toHaveAttribute("aria-sort", "ascending");
+
+    const scoreButton = screen.getByRole("button", { name: /^score$/i });
+    await user.click(scoreButton);
+    await waitFor(() => {
+      expect(
+        requestedUrls.some((url) => url.includes("sort_by=score&sort_dir=desc")),
+      ).toBe(true);
+    });
+    expect(scoreButton.closest("th")).toHaveAttribute("aria-sort", "descending");
+  });
 });

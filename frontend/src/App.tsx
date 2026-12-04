@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Briefcase, RefreshCw } from "lucide-react";
+import { AlertCircle, ArrowDownWideNarrow, ArrowUpNarrowWide, Briefcase, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import type { SortDirection, SortField } from "./api/client";
 import {
   opportunityListQueryOptions,
   stageCatalogQueryOptions,
@@ -29,6 +30,8 @@ export function App() {
   const [staleOnly, setStaleOnly] = useState(false);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [sortBy, setSortBy] = useState<SortField>("last_activity_at");
+  const [sortDir, setSortDir] = useState<SortDirection>("desc");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -55,6 +58,8 @@ export function App() {
       staleOnly,
       dateFrom,
       dateTo,
+      sortBy,
+      sortDir,
     }),
   );
 
@@ -104,6 +109,16 @@ export function App() {
     setStaleOnly(false);
     setDateFrom("");
     setDateTo("");
+  };
+
+  const handleColumnSort = (field: SortField) => {
+    resetPagination();
+    if (sortBy === field) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(field);
+      setSortDir(field === "company" || field === "stage" || field === "next_action_due" ? "asc" : "desc");
+    }
   };
 
   const handleRetry = () => {
@@ -320,25 +335,68 @@ export function App() {
             />
 
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="opportunities-table-heading"
-                  className="text-base font-bold text-slate-900"
-                >
-                  {t("opportunitiesHeading")}
-                </h2>
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="text-xs font-medium text-slate-600"
-                >
-                  {t("showingRange")} {data.items.length} {t("ofTotal")} {data.total}
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <h2
+                    id="opportunities-table-heading"
+                    className="text-base font-bold text-slate-900"
+                  >
+                    {t("opportunitiesHeading")}
+                  </h2>
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className="text-xs font-medium text-slate-600"
+                  >
+                    {t("showingRange")} {data.items.length} {t("ofTotal")} {data.total}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label htmlFor="sort-by-select" className="text-xs font-semibold text-slate-700">
+                    {t("sortByLabel")}
+                  </label>
+                  <select
+                    id="sort-by-select"
+                    value={sortBy}
+                    onChange={(event) => {
+                      resetPagination();
+                      setSortBy(event.target.value as SortField);
+                    }}
+                    className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
+                  >
+                    <option value="last_activity_at">{t("sortFieldLastActivity")}</option>
+                    <option value="company">{t("sortFieldCompany")}</option>
+                    <option value="stage">{t("sortFieldStage")}</option>
+                    <option value="score">{t("sortFieldScore")}</option>
+                    <option value="applied_at">{t("sortFieldAppliedAt")}</option>
+                    <option value="next_action_due">{t("sortFieldNextActionDue")}</option>
+                  </select>
+                  <button
+                    type="button"
+                    aria-label={sortDir === "asc" ? t("sortDirAsc") : t("sortDirDesc")}
+                    onClick={() => {
+                      resetPagination();
+                      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+                  >
+                    {sortDir === "asc" ? (
+                      <ArrowUpNarrowWide aria-hidden="true" className="h-3.5 w-3.5 text-sky-700" />
+                    ) : (
+                      <ArrowDownWideNarrow aria-hidden="true" className="h-3.5 w-3.5 text-sky-700" />
+                    )}
+                    <span>{sortDir === "asc" ? "ASC" : "DESC"}</span>
+                  </button>
+                </div>
               </div>
 
               <OpportunitiesTable
                 opportunities={data.items}
                 stageByCode={stageByCode}
+                sortBy={sortBy}
+                sortDir={sortDir}
+                onSortChange={handleColumnSort}
               />
 
               {(cursorHistory.length > 1 || data.nextCursor !== null) && (
