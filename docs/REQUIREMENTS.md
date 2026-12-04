@@ -1,7 +1,7 @@
 # Requirements Specification — Career Command Center
 
-> Status: **Draft for validation** before starting TDD implementation.  
-> Version: 1.1 · Date: 2026-12-03
+> Status: **Validated** (MVP implementation in progress).  
+> Version: 1.2 · Date: 2026-12-03
 
 ---
 
@@ -16,7 +16,7 @@
 
 ## 2. Official Pipeline Stages (15 Stages with Icons & Colors)
 
-Every opportunity has a single `stage` mapped to a semantic Lucide icon, a color token, and localized EN/ES labels:
+Every opportunity has a single `stage` mapped to a semantic Lucide icon, a color token, and localized EN/ES labels. The canonical 15-stage catalog lives in backend `domain/` as the single source of truth (exposed via `GET /api/stages`), and each opportunity's stage group (`pre_apply`, `waiting`, `active`, `closed`) is derived automatically from `stage` (keeping legacy `bucket` synchronized on write):
 
 | Group | Code | Label (EN) | Label (ES) | Icon | Color | Usage / Rule |
 |---|---|---|---|---|---|---|
@@ -52,7 +52,7 @@ Every opportunity has a single `stage` mapped to a semantic Lucide icon, a color
   - When moving to `on_hold` or active follow-up, allow setting/updating **next action** (`next_action`) and **reminder due date** (`next_action_due`).
   - Every transition appends an immutable entry to `history[]` (`at`, `from_stage`, `to_stage`, `event`, `comment`, `source: "manual"`).
 - **FR-04 — Stale / No-Response Detection (30+ Days):**
-  - Domain rule flags opportunities in `applied` or `viewed` exceeding 30 days since `last_activity_at` (configurable threshold), surfacing a visual badge and a quick action to transition them to `ghosted` (individually or in bulk with confirmation).
+  - Non-destructive domain rule computes `is_stale` and `days_since_activity` on read for opportunities in `applied` or `viewed` exceeding 30 days since `last_activity_at` (configurable threshold), without mutating YAML on read; surfaces a visual badge and an explicit quick action to transition them to `ghosted` (individually or in bulk with confirmation), audited in `history[]`.
 - **FR-05 — Quick Entry Form:**
   - Fast modal/drawer to create new opportunities (company, role, URLs, date, profile focus, CV variant, initial stage, salary, notes, and initial application Q&A), with `dedupe_key` duplicate checks and full compatibility with entries added via AI chat to the same YAML file.
 
@@ -84,7 +84,7 @@ Every opportunity has a single `stage` mapped to a semantic Lucide icon, a color
 
 ## 4. Non-Functional Requirements
 
-- **NFR-01 — Lightweight Hexagonal Backend:** Clean separation between `domain/` (pure models/enums/rules, zero FastAPI/YAML imports), `application/` (use cases + repository ports), and `infrastructure/` (atomic YAML persistence + FastAPI routers/Pydantic DTOs).
+- **NFR-01 — Lightweight Hexagonal Backend:** Clean separation between `domain/` (pure models/enums/rules, zero FastAPI/YAML imports), `application/` (use cases + repository ports), and `infrastructure/` (atomic YAML persistence with file locking and metadata preservation + FastAPI routers/Pydantic DTOs).
 - **NFR-02 — Swappable Persistence:** All reads/writes flow through `OfferRepository` so `SqliteOfferRepository` can be added later without changing `domain/` or `application/`.
 - **NFR-03 — TDD & Automated Verification:** `pytest` (domain/use-case unit tests with `InMemoryOfferRepository` + FastAPI integration tests), `tsc --noEmit` with zero errors, and `vitest run` green.
 - **NFR-04 — One-Command Local Startup:** Single script (`./scripts/dev.sh` or `Makefile`) to launch backend and frontend locally with hot reload.

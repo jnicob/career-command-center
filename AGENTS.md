@@ -5,7 +5,6 @@ Local-first, open-source-ready command center for job application tracking, reus
 ## Language Policy
 
 - **Repository artifacts (code, comments, identifiers, docs, specs, tests, commit messages, sample data):** strictly **English**.
-- **User chat:** respond in **Spanish** when conversing with the owner (unless asked otherwise).
 - **Application UI:** **bilingual (EN / ES)** with an instant top-bar language switcher so interviews and preparation work smoothly in both languages.
 
 ## Locked Stack & Architecture

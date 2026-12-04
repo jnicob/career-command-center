@@ -28,5 +28,6 @@ coverage/
 # OS & Editors
 .DS_Store
 *.swp
+.tracker.yaml.lock
 .idea/
 .vscode/

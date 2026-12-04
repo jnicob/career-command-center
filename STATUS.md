@@ -3,21 +3,18 @@
 Updated: 2026-12-03 · Branch: `main`
 
 ## Now
-- Clean, open-source-ready repository initialized in **English**, configured locally via `.env` (gitignored) to read private data from `CAREER_DATA_DIR`.
-- Full specification documented in `docs/REQUIREMENTS.md` (including 15 stages with icons/colors, searchable `application_qa`, active interview/technical practice, and **FR-12** instant EN/ES UI switcher), awaiting final validation before writing the first red test.
+- **Requirements validated** (`docs/REQUIREMENTS.md` v1.2) and **end-to-end TDD tracer slice completed & verified** (33 backend tests, 10 frontend tests, `tsc --noEmit` clean, live `./scripts/dev.sh` smoke test verified against `CAREER_DATA_DIR`).
+- Ready for the next MVP TDD increment (FR-02 filters/search/sorting and FR-03 manual stage transitions with audited comments) or an initial git commit when requested.
 
 ## Done
-- Copied and audited 22 curated skills from `ai-config/skills/` into `.agents/skills/` (zero PII, `__pycache__` removed).
-- Enforced strict code vs. private-data separation (`.gitignore`, `.env.example`, local `.env`, anonymized English demo dataset in `data/sample/applications/tracker.yaml`).
-- Documented English-only repo conventions, bilingual EN/ES UI requirement, stack, TDD rules, and future roadmap (AI suggestions panel + email sync) in `AGENTS.md`, `README.md`, `DECISIONS.md`, and `docs/REQUIREMENTS.md`.
+- **Backend (`backend/`):** lightweight hexagonal scaffold (`domain/`, `application/`, `infrastructure/`), canonical 15-stage catalog in `domain/stages.py`, pure `is_stale` (30d+) rule, `OfferRepository` port, `InMemoryOfferRepository`, atomic `YamlOfferRepository` (`tmp` + `fsync` + `os.replace` + `flock` + metadata preservation), lazy immutable `Settings`, and FastAPI app (`GET /api/health`, `GET /api/stages`, `GET /api/opportunities` with cursor pagination, unified error shape, and localhost CORS).
+- **Frontend (`frontend/`):** Vite + React 19 + TypeScript + Tailwind v4 + TanStack Query v5 + Zod + Vitest; instant EN/ES switcher (`FR-12`, persisted in `localStorage`), static-class accessible 15-stage `StageBadge` (Lucide icon + color + localized label), KPI cards, 15-stage catalog strip, and accessible responsive `OpportunitiesTable` with loading/error/retry/empty states.
+- **Tooling:** `./scripts/dev.sh` and `Makefile` (`make dev`, `make test`) verified with live backend + frontend startup and clean shutdown.
 
-## Next Action (next session)
-1. Confirm any final tweaks to `docs/REQUIREMENTS.md` with the user.
-2. Scaffold `backend/` (Python + FastAPI + Pydantic v2 + pytest, lightweight hexagonal) and `frontend/` (Vite + React + TS + Tailwind + TanStack Query + Zod + Vitest + EN/ES i18n) with an **end-to-end TDD tracer slice** (stage catalog + opportunities list from `CAREER_DATA_DIR` + EN/ES toggle).
-3. Build MVP iteratively in TDD: filters/search/sorting → manual stage transitions with comments + `30d+ ghosted` detection → quick-entry form → detail sheet + global searchable `application_qa` bank → active interviews/technical practice + STAR bank (EN/ES) + stage playbooks → `./scripts/dev.sh`.
-
-## User Pending (non-blocking)
-- Final validation of `docs/REQUIREMENTS.md` at the start of the next session.
+## Next Action
+1. Commit the tracer slice when requested by the user.
+2. Implement **FR-02** (combinable filters by stage/group/focus/source/reminders, instant search, and multi-column sorting) in TDD across backend + frontend.
+3. Implement **FR-03** & **FR-04** (manual stage transitions with audited `history[]` comments, closed-stage learnings/rejection reasons, and explicit `30d+` → `ghosted` transition).
 
 ## Sources of Truth
 - `docs/REQUIREMENTS.md` · `AGENTS.md` · `DECISIONS.md` · `data/sample/applications/tracker.yaml`

@@ -1,0 +1,289 @@
+import { z } from "zod";
+
+export const STAGE_CODES = [
+  "saved",
+  "preparing",
+  "applied",
+  "viewed",
+  "ghosted",
+  "on_hold",
+  "recruiter",
+  "technical",
+  "architecture",
+  "final",
+  "offer",
+  "accepted",
+  "rejected",
+  "withdrawn",
+  "closed",
+] as const;
+
+export const STAGE_GROUPS = ["pre_apply", "waiting", "active", "closed"] as const;
+
+export const STAGE_COLORS = [
+  "slate",
+  "indigo",
+  "blue",
+  "cyan",
+  "amber",
+  "purple",
+  "teal",
+  "emerald",
+  "green",
+  "lime",
+  "yellow",
+  "rose",
+  "orange",
+  "zinc",
+] as const;
+
+export const STAGE_ICONS = [
+  "bookmark",
+  "file-edit",
+  "send",
+  "eye",
+  "clock-alert",
+  "pause-circle",
+  "phone",
+  "code",
+  "layers",
+  "award",
+  "sparkles",
+  "check-circle-2",
+  "x-circle",
+  "undo-2",
+  "archive",
+] as const;
+
+export const stageCodeSchema = z.enum(STAGE_CODES);
+export const stageGroupSchema = z.enum(STAGE_GROUPS);
+export const stageColorSchema = z.enum(STAGE_COLORS);
+export const stageIconSchema = z.enum(STAGE_ICONS);
+
+export type StageCode = z.output<typeof stageCodeSchema>;
+export type StageGroup = z.output<typeof stageGroupSchema>;
+export type StageColor = z.output<typeof stageColorSchema>;
+export type StageIconName = z.output<typeof stageIconSchema>;
+
+const stageDefinitionWireSchema = z.object({
+  code: stageCodeSchema,
+  group: stageGroupSchema,
+  label_en: z.string().min(1),
+  label_es: z.string().min(1),
+  icon: stageIconSchema,
+  color: stageColorSchema,
+  order: z.number().int().nonnegative(),
+});
+
+const stageCatalogResponseSchema = z
+  .object({
+    stages: z.array(stageDefinitionWireSchema),
+  })
+  .transform((wire) => ({
+    stages: wire.stages.map((stage) => ({
+      code: stage.code,
+      group: stage.group,
+      labelEn: stage.label_en,
+      labelEs: stage.label_es,
+      icon: stage.icon,
+      color: stage.color,
+      order: stage.order,
+    })),
+  }));
+
+const salaryWireSchema = z
+  .object({
+    min: z.number().nullable(),
+    max: z.number().nullable(),
+    currency: z.string().nullable(),
+    period: z.string().nullable(),
+    source_text: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    min: wire.min,
+    max: wire.max,
+    currency: wire.currency,
+    period: wire.period,
+    sourceText: wire.source_text,
+  }));
+
+const scoreWireSchema = z
+  .object({
+    total: z.number().nullable(),
+    experience: z.number().nullable(),
+    stack: z.number().nullable(),
+    seniority: z.number().nullable(),
+    conditions: z.number().nullable(),
+    strategic_interest: z.number().nullable(),
+    scored_at: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    total: wire.total,
+    experience: wire.experience,
+    stack: wire.stack,
+    seniority: wire.seniority,
+    conditions: wire.conditions,
+    strategicInterest: wire.strategic_interest,
+    scoredAt: wire.scored_at,
+  }));
+
+const opportunitySummaryWireSchema = z
+  .object({
+    id: z.string().min(1),
+    dedupe_key: z.string().min(1),
+    company: z.string().min(1),
+    role: z.string().min(1),
+    stage: stageCodeSchema,
+    stage_group: stageGroupSchema,
+    profile_focus: z.string(),
+    cv_variant: z.string(),
+    location: z.string(),
+    work_mode: z.string(),
+    employment_type: z.string(),
+    language: z.array(z.string()),
+    salary: salaryWireSchema.nullable(),
+    official_url: z.string().nullable(),
+    source_urls: z.array(z.string()).default([]),
+    company_url: z.string().nullable(),
+    source: z.string(),
+    applied_at: z.string().nullable(),
+    last_activity_at: z.string().min(1),
+    score: scoreWireSchema.nullable(),
+    company_summary: z.string().nullable(),
+    next_action: z.string().nullable(),
+    next_action_due: z.string().nullable(),
+    is_stale: z.boolean(),
+    days_since_activity: z.number().int().nonnegative(),
+    qa_count: z.number().int().nonnegative(),
+  })
+  .transform((wire) => ({
+    id: wire.id,
+    dedupeKey: wire.dedupe_key,
+    company: wire.company,
+    role: wire.role,
+    stage: wire.stage,
+    stageGroup: wire.stage_group,
+    profileFocus: wire.profile_focus,
+    cvVariant: wire.cv_variant,
+    location: wire.location,
+    workMode: wire.work_mode,
+    employmentType: wire.employment_type,
+    language: wire.language,
+    salary: wire.salary,
+    officialUrl: wire.official_url,
+    sourceUrls: wire.source_urls,
+    companyUrl: wire.company_url,
+    source: wire.source,
+    appliedAt: wire.applied_at,
+    lastActivityAt: wire.last_activity_at,
+    score: wire.score,
+    companySummary: wire.company_summary,
+    nextAction: wire.next_action,
+    nextActionDue: wire.next_action_due,
+    isStale: wire.is_stale,
+    daysSinceActivity: wire.days_since_activity,
+    qaCount: wire.qa_count,
+  }));
+
+const opportunityListResponseSchema = z
+  .object({
+    items: z.array(opportunitySummaryWireSchema),
+    total: z.number().int().nonnegative(),
+    limit: z.number().int().positive(),
+    next_cursor: z.string().nullable(),
+    group_counts: z.object({
+      pre_apply: z.number().int().nonnegative(),
+      waiting: z.number().int().nonnegative(),
+      active: z.number().int().nonnegative(),
+      closed: z.number().int().nonnegative(),
+    }),
+    stale_count: z.number().int().nonnegative(),
+  })
+  .transform((wire) => ({
+    items: wire.items,
+    total: wire.total,
+    limit: wire.limit,
+    nextCursor: wire.next_cursor,
+    groupCounts: {
+      pre_apply: wire.group_counts.pre_apply,
+      waiting: wire.group_counts.waiting,
+      active: wire.group_counts.active,
+      closed: wire.group_counts.closed,
+    },
+    staleCount: wire.stale_count,
+  }));
+
+const apiErrorPayloadSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    details: z
+      .array(
+        z.object({
+          field: z.string(),
+          issue: z.string(),
+        }),
+      )
+      .optional(),
+  }),
+});
+
+export type StageCatalogResponse = z.output<typeof stageCatalogResponseSchema>;
+export type StageDefinition = StageCatalogResponse["stages"][number];
+export type OpportunitySummary = z.output<typeof opportunitySummaryWireSchema>;
+export type OpportunityListResponse = z.output<typeof opportunityListResponseSchema>;
+
+export class ApiValidationError extends Error {
+  readonly issues: readonly string[];
+
+  constructor(message: string, issues: readonly string[]) {
+    super(message);
+    this.name = "ApiValidationError";
+    this.issues = issues;
+  }
+}
+
+export class ApiHttpError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = "ApiHttpError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export function parseStageCatalogResponse(payload: unknown): StageCatalogResponse {
+  const result = stageCatalogResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid stage catalog response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseOpportunityListResponse(payload: unknown): OpportunityListResponse {
+  const result = opportunityListResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid opportunities response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseApiErrorPayload(
+  status: number,
+  payload: unknown,
+): ApiHttpError {
+  const parsed = apiErrorPayloadSchema.safeParse(payload);
+  if (parsed.success) {
+    return new ApiHttpError(status, parsed.data.error.code, parsed.data.error.message);
+  }
+  return new ApiHttpError(status, "http_error", `API request failed with status ${status}.`);
+}

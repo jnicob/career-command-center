@@ -19,3 +19,9 @@ Short architecture and product decision log (≤6 lines per entry).
 - **Findings / Discarded:** Discarded Next.js (unnecessary for a 100% local app), MongoDB, and heavy DDD boilerplate.
 - **Decision:** Python + FastAPI + Pydantic v2 + pytest (`domain/`, `application/`, `infrastructure/`, `OfferRepository` over YAML swappable to SQLite), Vite + React + TS + Tailwind + TanStack Query + Zod + Vitest, 15 stages with icons/colors, searchable `application_qa` bank, and active interview/technical practice. AI suggestions panel and email sync logged as post-MVP roadmap items.
 - **Refs:** `docs/REQUIREMENTS.md`.
+
+## 2026-12-03 — Domain-owned 15-stage catalog, atomic YAML persistence, and non-destructive stale detection [decision]
+- **Context:** Finalize persistence and domain invariants before implementing the first TDD tracer slice.
+- **Findings / Discarded:** Discarded mutating YAML on read for `30d+` ghosted detection and discarded client-server databases (Postgres/Docker) for a local single-user app; kept YAML behind `OfferRepository` for git-friendly AI-agent compatibility until SQLite (`FUT-03`) is needed.
+- **Decision:** Keep the 15-stage catalog canonical in `domain/stages.py`, derive `stage_group` from `stage` (syncing `bucket` on write), compute `is_stale`/`days_since_activity` non-destructively on read, and persist YAML atomically (`tmp + fsync + os.replace` + `flock` on writes) while preserving top-level metadata.
+- **Refs:** `docs/REQUIREMENTS.md`, `backend/src/career_command_center/domain/stages.py`, `backend/src/career_command_center/infrastructure/repositories/yaml_repo.py`.

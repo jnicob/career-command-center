@@ -1,0 +1,114 @@
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from career_command_center.domain.stages import Stage
+from career_command_center.infrastructure.api.app import create_app
+from career_command_center.infrastructure.repositories.in_memory import InMemoryOfferRepository
+from career_command_center.infrastructure.repositories.yaml_repo import YamlOfferRepository
+from tests.factories import make_opportunity
+
+SAMPLE_DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "sample"
+
+
+def test_health_endpoint_returns_ok_without_leaking_paths() -> None:
+    app = create_app(repo=InMemoryOfferRepository())
+    client = TestClient(app)
+
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    body = response.json()
+    assert body == {"status": "ok", "storage": "yaml"}
+
+
+def test_stages_endpoint_returns_canonical_15_stage_catalog() -> None:
+    app = create_app(repo=InMemoryOfferRepository())
+    client = TestClient(app)
+
+    response = client.get("/api/stages")
+    assert response.status_code == 200
+    payload = response.json()
+    assert len(payload["stages"]) == 15
+    assert payload["stages"][0] == {
+        "code": "saved",
+        "group": "pre_apply",
+        "label_en": "Saved",
+        "label_es": "Guardada",
+        "icon": "bookmark",
+        "color": "slate",
+        "order": 0,
+    }
+
+
+def test_opportunities_endpoint_returns_sample_yaml_data_and_pagination() -> None:
+    repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
+    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    client = TestClient(app)
+
+    response = client.get("/api/opportunities?limit=1")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total"] == 2
+    assert body["limit"] == 1
+    assert body["next_cursor"] == "1"
+    assert len(body["items"]) == 1
+    assert body["items"][0]["company"] == "Acme Health Tech"
+    assert body["items"][0]["source_urls"] == ["https://example.com/jobs/acme-health-fhir"]
+    assert body["items"][0]["stage"] == "technical"
+    assert body["items"][0]["stage_group"] == "active"
+    assert body["items"][0]["is_stale"] is False
+    assert body["group_counts"] == {
+        "pre_apply": 0,
+        "waiting": 1,
+        "active": 1,
+        "closed": 0,
+    }
+    assert body["stale_count"] == 0
+
+    second_page = client.get("/api/opportunities?limit=1&cursor=1")
+    assert second_page.status_code == 200
+    assert second_page.json()["items"][0]["company"] == "Nimbus AI"
+    assert second_page.json()["next_cursor"] is None
+
+
+def test_opportunities_endpoint_returns_standard_error_on_invalid_pagination() -> None:
+    app = create_app(repo=InMemoryOfferRepository())
+    client = TestClient(app)
+
+    response = client.get("/api/opportunities?limit=0")
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "invalid_pagination"
+    assert body["error"]["details"][0]["field"] == "limit"
+
+    bad_cursor = client.get("/api/opportunities?cursor=abc")
+    assert bad_cursor.status_code == 400
+    assert bad_cursor.json()["error"]["code"] == "invalid_pagination"
+
+
+def test_opportunities_endpoint_returns_503_when_tracker_missing_without_leaking_path(
+    tmp_path: Path,
+) -> None:
+    repo = YamlOfferRepository(data_dir=tmp_path)
+    app = create_app(repo=repo)
+    client = TestClient(app)
+
+    response = client.get("/api/opportunities")
+    assert response.status_code == 503
+    body = response.json()
+    assert body["error"]["code"] == "tracker_not_found"
+    assert str(tmp_path) not in body["error"]["message"]
+
+
+def test_cors_allows_localhost_and_rejects_external_origins() -> None:
+    app = create_app(repo=InMemoryOfferRepository([make_opportunity(stage=Stage.APPLIED)]))
+    client = TestClient(app)
+
+    allowed = client.get("/api/stages", headers={"Origin": "http://localhost:5173"})
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+    blocked = client.get("/api/stages", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in blocked.headers
