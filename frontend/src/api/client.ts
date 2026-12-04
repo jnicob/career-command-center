@@ -5,6 +5,7 @@ import {
   type OpportunityDetail,
   type OpportunityListResponse,
   type OpportunitySummary,
+  type PipelineInsightsResponse,
   type QASearchResponse,
   type ReminderListResponse,
   type StageCatalogResponse,
@@ -16,6 +17,7 @@ import {
   parseOpportunityDetailResponse,
   parseOpportunityListResponse,
   parseOpportunitySummaryResponse,
+  parsePipelineInsightsResponse,
   parseQASearchResponse,
   parseReminderListResponse,
   parseStageCatalogResponse,
@@ -341,4 +343,11 @@ export async function fetchEvidence(
   const suffix = search.toString() ? `?${search.toString()}` : "";
   const payload = await fetchJson(`/api/evidence${suffix}`, { signal: params.signal });
   return parseEvidenceListResponse(payload);
+}
+
+export async function fetchPipelineInsights(
+  signal?: AbortSignal,
+): Promise<PipelineInsightsResponse> {
+  const payload = await fetchJson("/api/insights", { signal });
+  return parsePipelineInsightsResponse(payload);
 }

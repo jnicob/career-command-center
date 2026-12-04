@@ -295,6 +295,7 @@ class TransitionStageCommand:
     next_action: str | None = None
     next_action_due: date | None = None
     update_next_action: bool = False
+    source: str = "manual"
 
 
 class TransitionStageUseCase:
@@ -330,7 +331,7 @@ class TransitionStageUseCase:
                         next_action=command.next_action,
                         next_action_due=command.next_action_due,
                         update_next_action=command.update_next_action,
-                        source="manual",
+                        source=command.source.strip() or "manual",
                     )
                     updated_list.append(target)
                 else:
@@ -345,6 +346,58 @@ class TransitionStageUseCase:
             is_stale=updated.is_stale(today, stale_after_days=self._stale_after_days),
             days_since_activity=updated.days_since_activity(today),
         )
+
+
+from career_command_center.application.insights import (  # noqa: E402
+    CvVariantBreakdownRow,
+    DataGapsSummary,
+    FocusBreakdownRow,
+    FollowUpPriority,
+    GetPipelineInsightsUseCase,
+    LearningEntry,
+    PipelineInsightsResult,
+    RejectionPattern,
+)
+
+__all__ = [
+    "AddApplicationQACommand",
+    "AddApplicationQAUseCase",
+    "ApplicationQASearchItem",
+    "ApplicationQASearchResult",
+    "CreateOpportunityCommand",
+    "CreateOpportunityUseCase",
+    "CvVariantBreakdownRow",
+    "DEFAULT_PAGE_LIMIT",
+    "DataGapsSummary",
+    "DeleteApplicationQAUseCase",
+    "EvidenceListResult",
+    "FocusBreakdownRow",
+    "FollowUpPriority",
+    "GetOpportunityUseCase",
+    "GetPipelineInsightsUseCase",
+    "GetStageCatalogUseCase",
+    "LearningEntry",
+    "ListEvidenceUseCase",
+    "ListOpportunitiesUseCase",
+    "ListRemindersUseCase",
+    "MAX_PAGE_LIMIT",
+    "MarkStaleAsGhostedUseCase",
+    "OpportunityFilters",
+    "OpportunityListResult",
+    "OpportunityView",
+    "PipelineInsightsResult",
+    "RejectionPattern",
+    "ReminderItem",
+    "ReminderListResult",
+    "SearchApplicationQAUseCase",
+    "SortDirection",
+    "SortField",
+    "TransitionStageCommand",
+    "TransitionStageUseCase",
+    "UNSET",
+    "UpdateOpportunityCommand",
+    "UpdateOpportunityUseCase",
+]
 
 
 class MarkStaleAsGhostedUseCase:
@@ -574,7 +627,7 @@ class CreateOpportunityUseCase:
                         to_stage=command.stage,
                         event="Opportunity created",
                         comment=None,
-                        source="manual",
+                        source=command.source.strip() or "manual",
                     ),
                 ),
                 private_notes=command.private_notes.strip() if command.private_notes and command.private_notes.strip() else None,
@@ -881,6 +934,58 @@ class AddApplicationQAUseCase:
         )
 
 
+from career_command_center.application.insights import (  # noqa: E402
+    CvVariantBreakdownRow,
+    DataGapsSummary,
+    FocusBreakdownRow,
+    FollowUpPriority,
+    GetPipelineInsightsUseCase,
+    LearningEntry,
+    PipelineInsightsResult,
+    RejectionPattern,
+)
+
+__all__ = [
+    "AddApplicationQACommand",
+    "AddApplicationQAUseCase",
+    "ApplicationQASearchItem",
+    "ApplicationQASearchResult",
+    "CreateOpportunityCommand",
+    "CreateOpportunityUseCase",
+    "CvVariantBreakdownRow",
+    "DEFAULT_PAGE_LIMIT",
+    "DataGapsSummary",
+    "DeleteApplicationQAUseCase",
+    "EvidenceListResult",
+    "FocusBreakdownRow",
+    "FollowUpPriority",
+    "GetOpportunityUseCase",
+    "GetPipelineInsightsUseCase",
+    "GetStageCatalogUseCase",
+    "LearningEntry",
+    "ListEvidenceUseCase",
+    "ListOpportunitiesUseCase",
+    "ListRemindersUseCase",
+    "MAX_PAGE_LIMIT",
+    "MarkStaleAsGhostedUseCase",
+    "OpportunityFilters",
+    "OpportunityListResult",
+    "OpportunityView",
+    "PipelineInsightsResult",
+    "RejectionPattern",
+    "ReminderItem",
+    "ReminderListResult",
+    "SearchApplicationQAUseCase",
+    "SortDirection",
+    "SortField",
+    "TransitionStageCommand",
+    "TransitionStageUseCase",
+    "UNSET",
+    "UpdateOpportunityCommand",
+    "UpdateOpportunityUseCase",
+]
+
+
 class DeleteApplicationQAUseCase:
     def __init__(
         self,
@@ -921,3 +1026,55 @@ class DeleteApplicationQAUseCase:
             is_stale=updated.is_stale(today, stale_after_days=self._stale_after_days),
             days_since_activity=updated.days_since_activity(today),
         )
+
+
+from career_command_center.application.insights import (  # noqa: E402
+    CvVariantBreakdownRow,
+    DataGapsSummary,
+    FocusBreakdownRow,
+    FollowUpPriority,
+    GetPipelineInsightsUseCase,
+    LearningEntry,
+    PipelineInsightsResult,
+    RejectionPattern,
+)
+
+__all__ = [
+    "AddApplicationQACommand",
+    "AddApplicationQAUseCase",
+    "ApplicationQASearchItem",
+    "ApplicationQASearchResult",
+    "CreateOpportunityCommand",
+    "CreateOpportunityUseCase",
+    "CvVariantBreakdownRow",
+    "DEFAULT_PAGE_LIMIT",
+    "DataGapsSummary",
+    "DeleteApplicationQAUseCase",
+    "EvidenceListResult",
+    "FocusBreakdownRow",
+    "FollowUpPriority",
+    "GetOpportunityUseCase",
+    "GetPipelineInsightsUseCase",
+    "GetStageCatalogUseCase",
+    "LearningEntry",
+    "ListEvidenceUseCase",
+    "ListOpportunitiesUseCase",
+    "ListRemindersUseCase",
+    "MAX_PAGE_LIMIT",
+    "MarkStaleAsGhostedUseCase",
+    "OpportunityFilters",
+    "OpportunityListResult",
+    "OpportunityView",
+    "PipelineInsightsResult",
+    "RejectionPattern",
+    "ReminderItem",
+    "ReminderListResult",
+    "SearchApplicationQAUseCase",
+    "SortDirection",
+    "SortField",
+    "TransitionStageCommand",
+    "TransitionStageUseCase",
+    "UNSET",
+    "UpdateOpportunityCommand",
+    "UpdateOpportunityUseCase",
+]

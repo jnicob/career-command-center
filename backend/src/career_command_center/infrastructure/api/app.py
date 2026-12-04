@@ -18,6 +18,7 @@ from career_command_center.application.use_cases import (
     CreateOpportunityUseCase,
     DeleteApplicationQAUseCase,
     GetOpportunityUseCase,
+    GetPipelineInsightsUseCase,
     GetStageCatalogUseCase,
     ListEvidenceUseCase,
     ListOpportunitiesUseCase,
@@ -54,6 +55,7 @@ from career_command_center.infrastructure.api.schemas import (
     OpportunityDetailDTO,
     OpportunityListResponseDTO,
     OpportunitySummaryDTO,
+    PipelineInsightsResponseDTO,
     ReminderListResponseDTO,
     StageCatalogResponseDTO,
     StageDefinitionDTO,
@@ -134,6 +136,11 @@ def create_app(
         stale_after_days=resolved_settings.stale_after_days,
     )
     delete_qa_uc = DeleteApplicationQAUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    insights_uc = GetPipelineInsightsUseCase(
         repo=resolved_repo,
         today_provider=today_provider,
         stale_after_days=resolved_settings.stale_after_days,
@@ -254,6 +261,7 @@ def create_app(
                 next_action=payload.next_action,
                 next_action_due=payload.next_action_due,
                 update_next_action=payload.update_next_action,
+                source=payload.source,
             )
         )
         return OpportunitySummaryDTO.from_view(view)
@@ -438,5 +446,9 @@ def create_app(
         return EvidenceListResponseDTO.from_result(
             list_evidence_uc.execute(q=q, tech=tech)
         )
+
+    @app.get("/api/insights", response_model=PipelineInsightsResponseDTO)
+    def get_insights() -> PipelineInsightsResponseDTO:
+        return PipelineInsightsResponseDTO.from_result(insights_uc.execute())
 
     return app

@@ -163,7 +163,18 @@ Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Prac
 
 ---
 
-## 9. Data Storage & AI-Agent Compatibility
+## 9. Pipeline Insights & External AI Assistant Sync
+
+Switch to the **Insights & AI** (**Insights e IA**) tab to combine deterministic funnel analytics with external AI assistants (Antigravity, Codex, Claude Code):
+- **One-Click Assistant Prompts:** Copy bilingual prompts pre-wired for the versioned `.agents/skills/career-assistant-sync/SKILL.md` skill to sync job emails (e.g., via Antigravity's Gmail plugin), add/score new postings, or draft screening form Q&A answers directly through the local REST API (`http://127.0.0.1:8000/api/*`). All assistant writes require your explicit approval and are audited in `history[]` with `source: "assistant_sync"`.
+- **Follow-Up Priorities:** Highlights overdue reminders, active processes without recent activity, `30d+` stale waiting items, and upcoming follow-ups — click any item to open its detail sheet.
+- **Conversion Breakdown:** Compares total applications, interviews reached, and interview rate (`%`) by **Profile Focus** and **CV Variant**.
+- **Rejection Patterns, Learnings & Data Gaps:** Surfaces recurring rejection reasons, recent takeaways, and active/saved opportunities missing a posting URL or next action.
+- See [docs/AI_INTEGRATION.md](AI_INTEGRATION.md) for the complete assistant sync workflow and the future standalone embedded AI (`FUT-01`) roadmap.
+
+---
+
+## 10. Data Storage & AI-Agent Compatibility
 
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
 - Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving both top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) and any extra per-opportunity fields (such as `offer_summary` or agent-added keys) so both the web UI and AI agents can safely share the same file.

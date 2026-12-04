@@ -12,7 +12,7 @@ import {
   transitionOpportunityStage,
   updateOpportunity,
 } from "../api/client";
-import { opportunityKeys, qaKeys, reminderKeys } from "../api/queries";
+import { insightsKeys, opportunityKeys, qaKeys, reminderKeys } from "../api/queries";
 import type { OpportunityDetail } from "../api/schemas";
 
 export function useStageTransitionMutation(onSuccessCallback?: () => void) {
@@ -27,6 +27,7 @@ export function useStageTransitionMutation(onSuccessCallback?: () => void) {
           queryKey: opportunityKeys.detail(variables.opportunityId),
         }),
         queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: insightsKeys.all }),
       ]);
     },
   });
@@ -59,6 +60,7 @@ export function useCreateOpportunityMutation(onSuccessCallback?: () => void) {
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: qaKeys.all }),
         queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: insightsKeys.all }),
       ]);
     },
   });
@@ -77,6 +79,7 @@ export function useUpdateOpportunityMutation(
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
         queryClient.invalidateQueries({ queryKey: qaKeys.all }),
         queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+        queryClient.invalidateQueries({ queryKey: insightsKeys.all }),
       ]);
     },
   });

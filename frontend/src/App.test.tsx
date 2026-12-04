@@ -608,4 +608,73 @@ describe("Career Command Center tracer slice UI", () => {
     expect(screen.queryByRole("dialog", { name: /update stage/i })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Acme Health Tech" })).toBeInTheDocument();
   });
+
+  it("loads Insights & AI tab lazily with priorities, conversion stats, and assistant prompts", async () => {
+    const user = userEvent.setup();
+    const fetchedUrls: string[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      fetchedUrls.push(url);
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.endsWith("/api/reminders")) {
+        return new Response(
+          JSON.stringify({ items: [], overdue_count: 0, total: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/insights")) {
+        return new Response(
+          JSON.stringify({
+            follow_up_priorities: [
+              {
+                opportunity_id: "opp-1",
+                company: "Acme Health Tech",
+                role: "Senior Engineer",
+                stage: "technical",
+                reason_code: "overdue_reminder",
+                days_since_activity: 6,
+                next_action: "Follow up on technical round",
+                next_action_due: "2026-12-01",
+              },
+            ],
+            rejection_patterns: [{ reason: "Budget freeze", count: 2 }],
+            recent_learnings: [],
+            focus_breakdown: [
+              {
+                focus: "healthcare",
+                total: 4,
+                active: 1,
+                interviews_reached: 2,
+                closed: 1,
+                response_rate_pct: 50,
+              },
+            ],
+            cv_variant_breakdown: [
+              { cv_variant: "healthcare", total: 4, interviews_reached: 2, response_rate_pct: 50 },
+            ],
+            data_gaps: {
+              missing_url_active_or_saved: 1,
+              missing_url_ids: ["opp-1"],
+              active_missing_next_action: 0,
+              total_qa_entries: 4,
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+    expect(fetchedUrls.some((u) => u.endsWith("/api/insights"))).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: /insights & ai/i }));
+    expect(await screen.findByText("Pipeline Insights & AI Assistant Sync")).toBeInTheDocument();
+    expect(await screen.findByText("Budget freeze")).toBeInTheDocument();
+    expect(screen.getByText(/sync job emails/i)).toBeInTheDocument();
+  });
 });

@@ -455,6 +455,109 @@ const evidenceListResponseSchema = z
     availableTechnologies: wire.available_technologies,
   }));
 
+const followUpPriorityWireSchema = z
+  .object({
+    opportunity_id: z.string(),
+    company: z.string(),
+    role: z.string(),
+    stage: stageCodeSchema,
+    reason_code: z.string(),
+    days_since_activity: z.number().int().nonnegative(),
+    next_action: z.string().nullable(),
+    next_action_due: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    opportunityId: wire.opportunity_id,
+    company: wire.company,
+    role: wire.role,
+    stage: wire.stage,
+    reasonCode: wire.reason_code,
+    daysSinceActivity: wire.days_since_activity,
+    nextAction: wire.next_action,
+    nextActionDue: wire.next_action_due,
+  }));
+
+const pipelineInsightsResponseSchema = z
+  .object({
+    follow_up_priorities: z.array(followUpPriorityWireSchema),
+    rejection_patterns: z.array(
+      z.object({
+        reason: z.string(),
+        count: z.number().int().nonnegative(),
+      }),
+    ),
+    recent_learnings: z.array(
+      z
+        .object({
+          opportunity_id: z.string(),
+          company: z.string(),
+          stage: stageCodeSchema,
+          learning: z.string(),
+        })
+        .transform((w) => ({
+          opportunityId: w.opportunity_id,
+          company: w.company,
+          stage: w.stage,
+          learning: w.learning,
+        })),
+    ),
+    focus_breakdown: z.array(
+      z
+        .object({
+          focus: z.string(),
+          total: z.number().int().nonnegative(),
+          active: z.number().int().nonnegative(),
+          interviews_reached: z.number().int().nonnegative(),
+          closed: z.number().int().nonnegative(),
+          response_rate_pct: z.number().int().nonnegative(),
+        })
+        .transform((w) => ({
+          focus: w.focus,
+          total: w.total,
+          active: w.active,
+          interviewsReached: w.interviews_reached,
+          closed: w.closed,
+          responseRatePct: w.response_rate_pct,
+        })),
+    ),
+    cv_variant_breakdown: z.array(
+      z
+        .object({
+          cv_variant: z.string(),
+          total: z.number().int().nonnegative(),
+          interviews_reached: z.number().int().nonnegative(),
+          response_rate_pct: z.number().int().nonnegative(),
+        })
+        .transform((w) => ({
+          cvVariant: w.cv_variant,
+          total: w.total,
+          interviewsReached: w.interviews_reached,
+          responseRatePct: w.response_rate_pct,
+        })),
+    ),
+    data_gaps: z
+      .object({
+        missing_url_active_or_saved: z.number().int().nonnegative(),
+        missing_url_ids: z.array(z.string()),
+        active_missing_next_action: z.number().int().nonnegative(),
+        total_qa_entries: z.number().int().nonnegative(),
+      })
+      .transform((w) => ({
+        missingUrlActiveOrSaved: w.missing_url_active_or_saved,
+        missingUrlIds: w.missing_url_ids,
+        activeMissingNextAction: w.active_missing_next_action,
+        totalQaEntries: w.total_qa_entries,
+      })),
+  })
+  .transform((wire) => ({
+    followUpPriorities: wire.follow_up_priorities,
+    rejectionPatterns: wire.rejection_patterns,
+    recentLearnings: wire.recent_learnings,
+    focusBreakdown: wire.focus_breakdown,
+    cvVariantBreakdown: wire.cv_variant_breakdown,
+    dataGaps: wire.data_gaps,
+  }));
+
 const apiErrorPayloadSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -478,6 +581,7 @@ export type ApplicationQAEntry = z.output<typeof applicationQAWireSchema>;
 export type OpportunityListResponse = z.output<typeof opportunityListResponseSchema>;
 export type QASearchResponse = z.output<typeof qaSearchResponseSchema>;
 export type EvidenceListResponse = z.output<typeof evidenceListResponseSchema>;
+export type PipelineInsightsResponse = z.output<typeof pipelineInsightsResponseSchema>;
 export type ReminderItem = z.output<typeof reminderItemWireSchema>;
 export type ReminderListResponse = z.output<typeof reminderListResponseSchema>;
 export type MarkStaleGhostedResponse = z.output<typeof markStaleGhostedResponseSchema>;
@@ -588,6 +692,19 @@ export function parseEvidenceListResponse(payload: unknown): EvidenceListRespons
       (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
     );
     throw new ApiValidationError("Invalid evidence response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parsePipelineInsightsResponse(
+  payload: unknown,
+): PipelineInsightsResponse {
+  const result = pipelineInsightsResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid insights response from API.", issues);
   }
   return result.data;
 }

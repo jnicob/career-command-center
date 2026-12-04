@@ -393,6 +393,50 @@ def test_atomic_qa_add_and_delete_endpoints(tmp_path: Path) -> None:
     assert len(del_res.json()["application_qa"]) == 0
 
 
+def test_insights_endpoint_and_assistant_sync_source_attribution(tmp_path: Path) -> None:
+    repo = InMemoryOfferRepository(
+        [
+            make_opportunity(
+                id="opp-1",
+                company="Acme Health",
+                stage=Stage.APPLIED,
+                last_activity_at=date(2026, 10, 1),
+                official_url=None,
+                source_urls=(),
+            )
+        ]
+    )
+    app = create_app(
+        settings=_isolated_settings(tmp_path),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 4),
+    )
+    client = TestClient(app)
+
+    insights_res = client.get("/api/insights")
+    assert insights_res.status_code == 200
+    body = insights_res.json()
+    assert len(body["follow_up_priorities"]) == 1
+    assert body["follow_up_priorities"][0]["reason_code"] == "stale_waiting"
+    assert "focus_breakdown" in body
+    assert "cv_variant_breakdown" in body
+    assert "data_gaps" in body
+
+    # External assistant updating stage with explicit source="assistant_sync"
+    patch_res = client.patch(
+        "/api/opportunities/opp-1/stage",
+        json={
+            "to_stage": "recruiter",
+            "comment": "Interview invite received via Gmail",
+            "source": "assistant_sync",
+        },
+    )
+    assert patch_res.status_code == 200
+    detail = client.get("/api/opportunities/opp-1").json()
+    assert detail["history"][-1]["source"] == "assistant_sync"
+
+
+
 
 
 

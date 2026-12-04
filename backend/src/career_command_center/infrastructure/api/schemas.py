@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, field_validator
 
+from career_command_center.application.insights import PipelineInsightsResult
 from career_command_center.application.use_cases import (
     ApplicationQASearchItem,
     ApplicationQASearchResult,
@@ -227,6 +228,12 @@ class StageTransitionRequestDTO(BaseModel):
     next_action: str | None = None
     next_action_due: date | None = None
     update_next_action: bool = False
+    source: str = "manual"
+
+    @field_validator("source")
+    @classmethod
+    def validate_source(cls, value: str) -> str:
+        return _validate_non_blank(value)
 
 
 class MarkStaleGhostedRequestDTO(BaseModel):
@@ -490,4 +497,116 @@ class EvidenceListResponseDTO(BaseModel):
             items=[EvidenceClaimDTO.from_domain(i) for i in result.items],
             total=result.total,
             available_technologies=list(result.available_technologies),
+        )
+
+
+class FollowUpPriorityDTO(BaseModel):
+    opportunity_id: str
+    company: str
+    role: str
+    stage: Stage
+    reason_code: str
+    days_since_activity: int
+    next_action: str | None
+    next_action_due: date | None
+
+
+class RejectionPatternDTO(BaseModel):
+    reason: str
+    count: int
+
+
+class LearningEntryDTO(BaseModel):
+    opportunity_id: str
+    company: str
+    stage: Stage
+    learning: str
+
+
+class FocusBreakdownRowDTO(BaseModel):
+    focus: str
+    total: int
+    active: int
+    interviews_reached: int
+    closed: int
+    response_rate_pct: int
+
+
+class CvVariantBreakdownRowDTO(BaseModel):
+    cv_variant: str
+    total: int
+    interviews_reached: int
+    response_rate_pct: int
+
+
+class DataGapsSummaryDTO(BaseModel):
+    missing_url_active_or_saved: int
+    missing_url_ids: list[str]
+    active_missing_next_action: int
+    total_qa_entries: int
+
+
+class PipelineInsightsResponseDTO(BaseModel):
+    follow_up_priorities: list[FollowUpPriorityDTO]
+    rejection_patterns: list[RejectionPatternDTO]
+    recent_learnings: list[LearningEntryDTO]
+    focus_breakdown: list[FocusBreakdownRowDTO]
+    cv_variant_breakdown: list[CvVariantBreakdownRowDTO]
+    data_gaps: DataGapsSummaryDTO
+
+    @classmethod
+    def from_result(cls, result: PipelineInsightsResult) -> PipelineInsightsResponseDTO:
+        return cls(
+            follow_up_priorities=[
+                FollowUpPriorityDTO(
+                    opportunity_id=p.opportunity_id,
+                    company=p.company,
+                    role=p.role,
+                    stage=p.stage,
+                    reason_code=p.reason_code,
+                    days_since_activity=p.days_since_activity,
+                    next_action=p.next_action,
+                    next_action_due=p.next_action_due,
+                )
+                for p in result.follow_up_priorities
+            ],
+            rejection_patterns=[
+                RejectionPatternDTO(reason=r.reason, count=r.count)
+                for r in result.rejection_patterns
+            ],
+            recent_learnings=[
+                LearningEntryDTO(
+                    opportunity_id=e.opportunity_id,
+                    company=e.company,
+                    stage=e.stage,
+                    learning=e.learning,
+                )
+                for e in result.recent_learnings
+            ],
+            focus_breakdown=[
+                FocusBreakdownRowDTO(
+                    focus=row.focus,
+                    total=row.total,
+                    active=row.active,
+                    interviews_reached=row.interviews_reached,
+                    closed=row.closed,
+                    response_rate_pct=row.response_rate_pct,
+                )
+                for row in result.focus_breakdown
+            ],
+            cv_variant_breakdown=[
+                CvVariantBreakdownRowDTO(
+                    cv_variant=row.cv_variant,
+                    total=row.total,
+                    interviews_reached=row.interviews_reached,
+                    response_rate_pct=row.response_rate_pct,
+                )
+                for row in result.cv_variant_breakdown
+            ],
+            data_gaps=DataGapsSummaryDTO(
+                missing_url_active_or_saved=result.data_gaps.missing_url_active_or_saved,
+                missing_url_ids=list(result.data_gaps.missing_url_ids),
+                active_missing_next_action=result.data_gaps.active_missing_next_action,
+                total_qa_entries=result.data_gaps.total_qa_entries,
+            ),
         )

@@ -11,6 +11,7 @@ from career_command_center.application.use_cases import (
     CreateOpportunityUseCase,
     DeleteApplicationQAUseCase,
     GetOpportunityUseCase,
+    GetPipelineInsightsUseCase,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
     ListRemindersUseCase,
@@ -462,6 +463,65 @@ def test_atomic_add_and_delete_application_qa_use_cases() -> None:
     v3 = del_uc.execute(opportunity_id="opp-qa", qa_index=0)
     assert len(v3.opportunity.application_qa) == 1
     assert v3.opportunity.application_qa[0].question == "Notice period?"
+
+
+def test_pipeline_insights_computes_priorities_rejections_conversion_and_data_gaps() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="opp-overdue",
+                company="Active Overdue Co",
+                stage=Stage.TECHNICAL,
+                profile_focus="healthcare",
+                cv_variant="healthcare",
+                last_activity_at=date(2026, 11, 25),
+                next_action="Send follow-up",
+                next_action_due=date(2026, 12, 1),
+                official_url=None,
+                source_urls=(),
+            ),
+            make_opportunity(
+                id="opp-stale",
+                company="Quiet Waiting Co",
+                stage=Stage.APPLIED,
+                profile_focus="fullstack",
+                cv_variant="fullstack",
+                last_activity_at=date(2026, 10, 15),
+            ),
+            make_opportunity(
+                id="opp-rejected",
+                company="Closed Learning Co",
+                stage=Stage.REJECTED,
+                profile_focus="healthcare",
+                cv_variant="healthcare",
+                last_activity_at=date(2026, 11, 20),
+                rejection_reason="Role filled internally",
+                learnings="Apply earlier in the cycle",
+            ),
+        ]
+    )
+    uc = GetPipelineInsightsUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    insights = uc.execute()
+
+    assert [p.opportunity_id for p in insights.follow_up_priorities][:2] == [
+        "opp-overdue",
+        "opp-stale",
+    ]
+    assert insights.follow_up_priorities[0].reason_code == "overdue_reminder"
+    assert insights.follow_up_priorities[1].reason_code == "stale_waiting"
+
+    assert insights.rejection_patterns[0].reason == "Role filled internally"
+    assert insights.rejection_patterns[0].count == 1
+    assert insights.recent_learnings[0].company == "Closed Learning Co"
+
+    focus_by_name = {row.focus: row for row in insights.focus_breakdown}
+    assert focus_by_name["healthcare"].total == 2
+    assert focus_by_name["healthcare"].interviews_reached == 1
+    assert focus_by_name["healthcare"].response_rate_pct == 50
+
+    assert insights.data_gaps.missing_url_active_or_saved == 1
+    assert insights.data_gaps.missing_url_ids == ("opp-overdue",)
+
 
 
 

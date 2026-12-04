@@ -95,7 +95,12 @@ Every opportunity has a single `stage` mapped to a semantic Lucide icon, a color
 
 ## 5. Future Roadmap (Post-MVP)
 
-- **FUT-01 — AI Suggestions Panel:** Contextual recommendations on follow-up priorities, rejection-reason patterns, best CV variant per posting, and draft answers for recurring application form questions reusing `application_qa` + `evidence-bank.yaml`.
-- **FUT-02 — Related Email Search & Sync (Gmail):** Optional decoupled adapter to search emails related to a company/opportunity (confirmations, rejections, interview invites) and propose stage updates with explicit user confirmation before writing.
-- **FUT-03 — SQLite Adapter (`SqliteOfferRepository`):** Optional relational storage behind `OfferRepository` with bidirectional YAML import/export.
-- **FUT-04 — Open-Source Release Polish:** GitHub Actions CI (`pytest`, `tsc`, `vitest` on `data/sample/`), README screenshots/GIFs, MIT license, and contribution guide.
+- **FUT-01 — Embedded Autonomous AI Integration (TODO — Future Independent Mode):**
+  - Goal: make Career Command Center fully self-contained with built-in AI via a hexagonal `AiProvider` port (`openai_compatible` for cost-effective APIs such as DeepSeek, Kimi/Moonshot, OpenRouter, OpenAI, or local Ollama; plus optional `codex_cli` read-only adapter) with PII redaction before cloud calls.
+  - Current interim approach: operate external AI assistants (Antigravity, Codex, Claude Code) against the local REST API using the versioned `.agents/skills/career-assistant-sync/SKILL.md` skill and deterministic `/api/insights`.
+- **FUT-02 — Related Email Search & Sync (Gmail):**
+  - Immediate workflow via external assistant (e.g., Antigravity with Gmail plugin + `career-assistant-sync` skill calling local REST APIs with explicit user confirmation).
+  - Optional built-in OAuth (`gmail.readonly`) adapter deferred until embedded autonomous mode is prioritized.
+- **FUT-03 — SQLite Adapter (`SqliteOfferRepository`) [Deferred / On Hold]:**
+  - Deferred because atomic YAML + `flock` + non-destructive merge meets current personal-scale latency and git-diff needs without extra sync overhead; `OfferRepository` port remains SQLite-ready if volume grows past ~1,000+ records.
+- **FUT-04 — Open-Source Release Polish:** GitHub Actions CI (`pytest`, `tsc`, `vitest` on `data/sample/`), architecture diagram, MIT license, `SECURITY.md`, and `CONTRIBUTING.md`.

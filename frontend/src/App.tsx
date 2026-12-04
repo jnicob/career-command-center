@@ -3,6 +3,7 @@ import {
   AlertCircle,
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
+  BarChart3,
   Briefcase,
   GraduationCap,
   MessageSquareText,
@@ -24,6 +25,7 @@ import type {
   StageGroup,
 } from "./api/schemas";
 import { FilterBar } from "./components/FilterBar";
+import { InsightsView } from "./components/InsightsView";
 import { InterviewPrepView } from "./components/InterviewPrepView";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { OpportunitiesTable } from "./components/OpportunitiesTable";
@@ -42,7 +44,7 @@ import { useLocale } from "./i18n/LocaleContext";
 
 const PAGE_LIMIT = 100;
 
-type ActiveTab = "pipeline" | "qa" | "prep";
+type ActiveTab = "pipeline" | "qa" | "prep" | "insights";
 
 export function App() {
   const { t } = useLocale();
@@ -288,6 +290,20 @@ export function App() {
                 <GraduationCap aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>{t("navInterviewPrep")}</span>
               </button>
+              <button
+                type="button"
+                aria-current={activeTab === "insights" ? "page" : undefined}
+                onClick={() => setActiveTab("insights")}
+                className={[
+                  "inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150",
+                  activeTab === "insights"
+                    ? "bg-white text-sky-900 shadow-xs"
+                    : "text-slate-700 hover:text-slate-900",
+                ].join(" ")}
+              >
+                <BarChart3 aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{t("navInsights")}</span>
+              </button>
             </nav>
 
             <button
@@ -314,6 +330,13 @@ export function App() {
           <InterviewPrepView
             stageByCode={stageByCode}
             focusedOpportunityId={focusedPrepOppId}
+          />
+        )}
+
+        {activeTab === "insights" && (
+          <InsightsView
+            stageByCode={stageByCode}
+            onOpenDetail={(opportunityId) => setDetailOpportunityId(opportunityId)}
           />
         )}
 

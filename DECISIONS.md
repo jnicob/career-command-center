@@ -31,3 +31,9 @@ Short architecture and product decision log (≤6 lines per entry).
 - **Findings / Discarded:** Discarded showing all 15 stages unconditionally (empty stage chips add visual noise) and discarded manual-only doc reminders. Entries imported from confirmation emails often lack a posting URL.
 - **Decision:** Enforce `docs/USER_MANUAL.md` updates via `scripts/check_user_manual.sh`, GitHub Actions CI, PR template, and `AGENTS.md`; show `count > 0` stage chips by default with a "Show all 15" toggle and a collapsible Stage Guide; resolve links via `official_url -> source_urls[0] -> company_url` (HTTP/S only) and enable URL editing in the detail drawer; guard YAML mutations with non-destructive merging in `OfferRepository.mutate()` under `LOCK_EX`.
 - **Refs:** `docs/USER_MANUAL.md`, `scripts/check_user_manual.sh`, `.github/workflows/ci.yml`, `frontend/src/components/StageFilterStrip.tsx`.
+
+## 2026-12-04 — Defer SQLite; prioritize Assistant-via-API workflows & deterministic insights [decision]
+- **Context:** Decide post-MVP priorities between SQLite storage (`FUT-03`), embedded AI APIs (`FUT-01`), and external AI assistant integration.
+- **Findings / Discarded:** Discarded adding SQLite now (atomic YAML handles personal-scale datasets in milliseconds with clean git diffs and zero sync friction). Deferred embedded LLM calls (`AiProvider` with DeepSeek/Kimi/Ollama/Codex CLI) as a documented future TODO toward full standalone autonomy.
+- **Decision:** Keep YAML as primary persistence, ship deterministic pipeline analytics (`GET /api/insights`), explicit mutation `source` attribution (`manual` / `assistant_sync`), one-click assistant prompts in the UI, and a portable `career-assistant-sync` skill + `docs/AI_INTEGRATION.md` guide so Antigravity/Codex can sync emails and enrich records via local REST APIs with human approval.
+- **Refs:** `docs/REQUIREMENTS.md`, `docs/AI_INTEGRATION.md`, `.agents/skills/career-assistant-sync/SKILL.md`.

@@ -6,6 +6,7 @@ import {
   fetchEvidence,
   fetchOpportunities,
   fetchOpportunityDetail,
+  fetchPipelineInsights,
   fetchQABank,
   fetchReminders,
   fetchStageCatalog,
@@ -58,6 +59,10 @@ export const evidenceKeys = {
     [...evidenceKeys.all, "list", params] as const,
 };
 
+export const insightsKeys = {
+  all: ["insights"] as const,
+};
+
 export function remindersQueryOptions() {
   return queryOptions({
     queryKey: reminderKeys.all,
@@ -96,6 +101,14 @@ export function evidenceQueryOptions(params: { q?: string; tech?: string } = {})
     queryKey: evidenceKeys.list(normalized),
     queryFn: ({ signal }) => fetchEvidence({ ...normalized, signal }),
     staleTime: 60_000,
+  });
+}
+
+export function pipelineInsightsQueryOptions() {
+  return queryOptions({
+    queryKey: insightsKeys.all,
+    queryFn: ({ signal }) => fetchPipelineInsights(signal),
+    staleTime: 30_000,
   });
 }
 
