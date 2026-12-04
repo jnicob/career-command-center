@@ -33,3 +33,21 @@ class InvalidTrackerDataError(DomainError):
 class StorageIOError(DomainError):
     def __init__(self, message: str = "Failed to read or write tracker storage.") -> None:
         super().__init__(code="storage_io_error", message=message)
+
+
+class OpportunityNotFoundError(DomainError):
+    def __init__(self, opportunity_id: str) -> None:
+        super().__init__(
+            code="opportunity_not_found",
+            message=f"Opportunity '{opportunity_id}' was not found.",
+            details=[{"field": "opportunity_id", "issue": "not_found"}],
+        )
+
+
+class DuplicateOpportunityError(DomainError):
+    def __init__(self, dedupe_key: str) -> None:
+        super().__init__(
+            code="duplicate_opportunity",
+            message="An opportunity with the same dedupe_key already exists.",
+            details=[{"field": "dedupe_key", "issue": "duplicate"}],
+        )

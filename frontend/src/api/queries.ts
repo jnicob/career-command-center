@@ -4,6 +4,7 @@ import {
   type SortDirection,
   type SortField,
   fetchOpportunities,
+  fetchReminders,
   fetchStageCatalog,
 } from "./client";
 import type { StageCode, StageGroup } from "./schemas";
@@ -34,7 +35,21 @@ export const opportunityKeys = {
   lists: () => [...opportunityKeys.all, "list"] as const,
   list: (params: OpportunityListFilterKey) =>
     [...opportunityKeys.lists(), params] as const,
+  details: () => [...opportunityKeys.all, "detail"] as const,
+  detail: (id: string) => [...opportunityKeys.details(), id] as const,
 };
+
+export const reminderKeys = {
+  all: ["reminders"] as const,
+};
+
+export function remindersQueryOptions() {
+  return queryOptions({
+    queryKey: reminderKeys.all,
+    queryFn: ({ signal }) => fetchReminders(signal),
+    staleTime: 30_000,
+  });
+}
 
 export function stageCatalogQueryOptions() {
   return queryOptions({

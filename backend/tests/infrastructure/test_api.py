@@ -152,3 +152,62 @@ def test_opportunities_endpoint_supports_sorting_params() -> None:
     ]
 
 
+def test_stage_transition_mark_ghosted_and_reminders_endpoints() -> None:
+    repo = InMemoryOfferRepository(
+        [
+            make_opportunity(
+                id="opp-stale",
+                company="Stale Co",
+                stage=Stage.APPLIED,
+                last_activity_at=date(2026, 10, 1),
+                next_action="Ping recruiter",
+                next_action_due=date(2026, 12, 1),
+            ),
+        ]
+    )
+    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    client = TestClient(app)
+
+    reminders = client.get("/api/reminders")
+    assert reminders.status_code == 200
+    assert reminders.json()["overdue_count"] == 1
+    assert reminders.json()["items"][0]["id"] == "opp-stale"
+
+    patch_res = client.patch(
+        "/api/opportunities/opp-stale/stage",
+        json={
+            "to_stage": "on_hold",
+            "comment": "Budget frozen",
+            "next_action": "Follow up in Q1",
+            "next_action_due": "2027-01-15",
+            "update_next_action": True,
+        },
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["stage"] == "on_hold"
+    assert patch_res.json()["next_action"] == "Follow up in Q1"
+
+    not_found = client.patch(
+        "/api/opportunities/unknown-id/stage",
+        json={"to_stage": "rejected"},
+    )
+    assert not_found.status_code == 404
+    assert not_found.json()["error"]["code"] == "opportunity_not_found"
+
+    # Add a second stale opportunity and test bulk mark-stale-ghosted
+    repo.save_all(
+        [
+            make_opportunity(
+                id="opp-ghost",
+                company="Ghost Co",
+                stage=Stage.VIEWED,
+                last_activity_at=date(2026, 10, 1),
+            )
+        ]
+    )
+    ghost_res = client.post("/api/opportunities/mark-stale-ghosted", json={})
+    assert ghost_res.status_code == 200
+    assert ghost_res.json() == {"updated_ids": ["opp-ghost"], "updated_count": 1}
+
+
+

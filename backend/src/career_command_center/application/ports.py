@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from typing import Protocol
+from collections.abc import Callable
+from typing import Protocol, TypeVar
 
 from career_command_center.domain.opportunity import Opportunity
+
+T = TypeVar("T")
 
 
 class OfferRepository(Protocol):
@@ -10,4 +13,10 @@ class OfferRepository(Protocol):
         ...
 
     def save_all(self, opportunities: list[Opportunity]) -> None:
+        ...
+
+    def mutate(
+        self,
+        mutator: Callable[[list[Opportunity]], tuple[list[Opportunity], T]],
+    ) -> T:
         ...

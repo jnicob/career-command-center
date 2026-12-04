@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 from career_command_center.domain.stages import Stage, StageGroup, stage_group_for
@@ -99,3 +99,39 @@ class Opportunity:
         if self.stage not in STALE_ELIGIBLE_STAGES:
             return False
         return self.days_since_activity(today) > stale_after_days
+
+    def transition_stage(
+        self,
+        *,
+        to_stage: Stage,
+        today: date,
+        at_iso: str,
+        comment: str | None = None,
+        event: str | None = None,
+        rejection_reason: str | None = None,
+        learnings: str | None = None,
+        next_action: str | None = None,
+        next_action_due: date | None = None,
+        update_next_action: bool = False,
+        source: str = "manual",
+    ) -> Opportunity:
+        entry = HistoryEntry(
+            at=at_iso,
+            from_stage=self.stage,
+            to_stage=to_stage,
+            event=event or f"Stage changed to {to_stage.value}",
+            comment=comment.strip() if comment and comment.strip() else None,
+            source=source,
+        )
+        return replace(
+            self,
+            stage=to_stage,
+            last_activity_at=today,
+            rejection_reason=(
+                rejection_reason if rejection_reason is not None else self.rejection_reason
+            ),
+            learnings=learnings if learnings is not None else self.learnings,
+            next_action=next_action if update_next_action else self.next_action,
+            next_action_due=next_action_due if update_next_action else self.next_action_due,
+            history=(*self.history, entry),
+        )

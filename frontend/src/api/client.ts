@@ -1,10 +1,16 @@
 import {
+  type MarkStaleGhostedResponse,
   type OpportunityListResponse,
+  type OpportunitySummary,
+  type ReminderListResponse,
   type StageCatalogResponse,
   type StageCode,
   type StageGroup,
   parseApiErrorPayload,
+  parseMarkStaleGhostedResponse,
   parseOpportunityListResponse,
+  parseOpportunitySummaryResponse,
+  parseReminderListResponse,
   parseStageCatalogResponse,
 } from "./schemas";
 
@@ -119,4 +125,55 @@ export async function fetchOpportunities({
     signal,
   });
   return parseOpportunityListResponse(payload);
+}
+
+export interface StageTransitionPayload {
+  readonly opportunityId: string;
+  readonly toStage: StageCode;
+  readonly comment?: string;
+  readonly rejectionReason?: string;
+  readonly learnings?: string;
+  readonly nextAction?: string | null;
+  readonly nextActionDue?: string | null;
+  readonly updateNextAction?: boolean;
+}
+
+export async function transitionOpportunityStage(
+  input: StageTransitionPayload,
+): Promise<OpportunitySummary> {
+  const payload = await fetchJson(
+    `/api/opportunities/${encodeURIComponent(input.opportunityId)}/stage`,
+    {
+      method: "PATCH",
+      body: {
+        to_stage: input.toStage,
+        comment: input.comment?.trim() || null,
+        rejection_reason: input.rejectionReason?.trim() || null,
+        learnings: input.learnings?.trim() || null,
+        next_action: input.nextAction?.trim() || null,
+        next_action_due: input.nextActionDue || null,
+        update_next_action: Boolean(input.updateNextAction),
+      },
+    },
+  );
+  return parseOpportunitySummaryResponse(payload);
+}
+
+export async function markStaleAsGhosted(
+  opportunityIds?: readonly string[],
+): Promise<MarkStaleGhostedResponse> {
+  const payload = await fetchJson("/api/opportunities/mark-stale-ghosted", {
+    method: "POST",
+    body: {
+      opportunity_ids: opportunityIds ? [...opportunityIds] : null,
+    },
+  });
+  return parseMarkStaleGhostedResponse(payload);
+}
+
+export async function fetchReminders(
+  signal?: AbortSignal,
+): Promise<ReminderListResponse> {
+  const payload = await fetchJson("/api/reminders", { signal });
+  return parseReminderListResponse(payload);
 }

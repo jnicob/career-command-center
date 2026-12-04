@@ -1,23 +1,40 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowDownWideNarrow, ArrowUpNarrowWide, Briefcase, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import type { SortDirection, SortField } from "./api/client";
 import {
+  type SortDirection,
+  type SortField,
+  type StageTransitionPayload,
+  markStaleAsGhosted,
+  transitionOpportunityStage,
+} from "./api/client";
+import {
+  opportunityKeys,
   opportunityListQueryOptions,
+  reminderKeys,
+  remindersQueryOptions,
   stageCatalogQueryOptions,
 } from "./api/queries";
-import type { StageCode, StageDefinition, StageGroup } from "./api/schemas";
+import type {
+  OpportunitySummary,
+  StageCode,
+  StageDefinition,
+  StageGroup,
+} from "./api/schemas";
 import { FilterBar } from "./components/FilterBar";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { OpportunitiesTable } from "./components/OpportunitiesTable";
+import { RemindersPanel } from "./components/RemindersPanel";
 import { StageFilterStrip } from "./components/StageFilterStrip";
+import { StageTransitionModal } from "./components/StageTransitionModal";
 import { useLocale } from "./i18n/LocaleContext";
 
 const PAGE_LIMIT = 100;
 
 export function App() {
   const { t } = useLocale();
+  const queryClient = useQueryClient();
   const [cursorHistory, setCursorHistory] = useState<readonly (string | null)[]>([null]);
   const [selectedStages, setSelectedStages] = useState<readonly StageCode[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<readonly StageGroup[]>([]);
@@ -32,6 +49,8 @@ export function App() {
   const [dateTo, setDateTo] = useState("");
   const [sortBy, setSortBy] = useState<SortField>("last_activity_at");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
+  const [stageModalOpportunity, setStageModalOpportunity] =
+    useState<OpportunitySummary | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -45,6 +64,7 @@ export function App() {
   const resetPagination = () => setCursorHistory([null]);
 
   const stagesQuery = useQuery(stageCatalogQueryOptions());
+  const remindersQuery = useQuery(remindersQueryOptions());
   const opportunitiesQuery = useQuery(
     opportunityListQueryOptions({
       limit: PAGE_LIMIT,
@@ -62,6 +82,27 @@ export function App() {
       sortDir,
     }),
   );
+
+  const stageMutation = useMutation({
+    mutationFn: (payload: StageTransitionPayload) => transitionOpportunityStage(payload),
+    onSuccess: async () => {
+      setStageModalOpportunity(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+      ]);
+    },
+  });
+
+  const ghostedMutation = useMutation({
+    mutationFn: (opportunityIds?: readonly string[]) => markStaleAsGhosted(opportunityIds),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+      ]);
+    },
+  });
 
   const stages = stagesQuery.data?.stages ?? [];
   const stageByCode = new Map<StageCode, StageDefinition>(
@@ -294,7 +335,25 @@ export function App() {
                 resetPagination();
                 setStaleOnly((prev) => !prev);
               }}
+              isBulkGhostedPending={ghostedMutation.isPending}
+              onBulkMarkGhosted={() => {
+                if (window.confirm(t("confirmBulkGhosted"))) {
+                  ghostedMutation.mutate(undefined);
+                }
+              }}
             />
+
+            {remindersQuery.data && remindersQuery.data.items.length > 0 && (
+              <RemindersPanel
+                items={remindersQuery.data.items}
+                overdueCount={remindersQuery.data.overdueCount}
+                onSelectCompany={(company) => {
+                  resetPagination();
+                  setSearchInput(company);
+                  setDebouncedSearch(company);
+                }}
+              />
+            )}
 
             <FilterBar
               searchInput={searchInput}
@@ -397,6 +456,11 @@ export function App() {
                 sortBy={sortBy}
                 sortDir={sortDir}
                 onSortChange={handleColumnSort}
+                onOpenStageModal={(opp) => {
+                  stageMutation.reset();
+                  setStageModalOpportunity(opp);
+                }}
+                onMarkOneGhosted={(opportunityId) => ghostedMutation.mutate([opportunityId])}
               />
 
               {(cursorHistory.length > 1 || data.nextCursor !== null) && (
@@ -423,6 +487,17 @@ export function App() {
           </>
         )}
       </main>
+
+      {stageModalOpportunity && (
+        <StageTransitionModal
+          opportunity={stageModalOpportunity}
+          stages={stages}
+          isPending={stageMutation.isPending}
+          errorMessage={stageMutation.error?.message ?? null}
+          onClose={() => setStageModalOpportunity(null)}
+          onSubmit={(payload) => stageMutation.mutate(payload)}
+        />
+      )}
     </div>
   );
 }

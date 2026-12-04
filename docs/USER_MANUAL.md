@@ -116,7 +116,24 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 
 ---
 
-## 6. Data Storage & AI-Agent Compatibility
+## 6. Manual Stage Transitions, 30d+ Ghosted & Reminders
+
+### Updating an Opportunity's Stage (Audited Timeline)
+- Click **Stage** (**Estado**) on any row to open the **Update Stage** dialog (`Esc` or backdrop click to close).
+- Pick the new stage, add an optional comment, and update **Next action** + **Reminder due date**.
+- When transitioning to a closed stage (`rejected`, `withdrawn`, `closed`), extra fields appear to record **Rejection / closure reason** and **Learnings**.
+- Every transition atomically updates `tracker.yaml` (using an exclusive file lock) and appends an immutable entry to `history[]` with `source: "manual"`.
+
+### 30d+ No-Response (`ghosted`) Workflow
+- Stale applications (`applied` or `viewed` with >30 days since `last_activity_at`) are never mutated silently on read.
+- You can transition them explicitly via **Mark ghosted** on an individual row or **Mark 30d+ as Ghosted** (with confirmation) in the stage filter bar.
+
+### Actionable Reminders (`FR-11`)
+- Whenever any opportunity has a `next_action` or `next_action_due`, the **Actionable Reminders** strip highlights **Overdue** items in red and **Upcoming** items sorted by due date. Click any reminder card to jump straight to that company.
+
+---
+
+## 7. Data Storage & AI-Agent Compatibility
 
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
 - Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) so both the web UI and AI agents can safely share the same file.

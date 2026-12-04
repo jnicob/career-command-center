@@ -14,6 +14,8 @@ export interface StageFilterStripProps {
   readonly onToggleStage: (stage: StageCode) => void;
   readonly onToggleShowAll: () => void;
   readonly onToggleStaleOnly: () => void;
+  readonly onBulkMarkGhosted?: () => void;
+  readonly isBulkGhostedPending?: boolean;
 }
 
 export function StageFilterStrip({
@@ -26,6 +28,8 @@ export function StageFilterStrip({
   onToggleStage,
   onToggleShowAll,
   onToggleStaleOnly,
+  onBulkMarkGhosted,
+  isBulkGhostedPending = false,
 }: StageFilterStripProps) {
   const { locale, t } = useLocale();
   const selectedSet = new Set(selectedStages);
@@ -63,22 +67,34 @@ export function StageFilterStrip({
         </div>
 
         {staleCount > 0 && (
-          <button
-            type="button"
-            aria-pressed={staleOnly}
-            onClick={onToggleStaleOnly}
-            className={[
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none",
-              staleOnly
-                ? "border-amber-600 bg-amber-500 text-white"
-                : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100",
-            ].join(" ")}
-          >
-            <ClockAlert aria-hidden="true" className="h-3.5 w-3.5" />
-            <span>
-              {staleCount} · {t("staleCounter")}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={staleOnly}
+              onClick={onToggleStaleOnly}
+              className={[
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none",
+                staleOnly
+                  ? "border-amber-600 bg-amber-500 text-white"
+                  : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100",
+              ].join(" ")}
+            >
+              <ClockAlert aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>
+                {staleCount} · {t("staleCounter")}
+              </span>
+            </button>
+            {onBulkMarkGhosted && (
+              <button
+                type="button"
+                disabled={isBulkGhostedPending}
+                onClick={onBulkMarkGhosted}
+                className="cursor-pointer rounded-md border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-900 transition-colors duration-150 hover:bg-amber-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+              >
+                {t("markAllStaleGhosted")}
+              </button>
+            )}
+          </div>
         )}
       </div>
 

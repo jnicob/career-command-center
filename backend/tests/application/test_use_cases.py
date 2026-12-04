@@ -7,11 +7,18 @@ import pytest
 from career_command_center.application.use_cases import (
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
+    ListRemindersUseCase,
+    MarkStaleAsGhostedUseCase,
     OpportunityFilters,
     SortDirection,
     SortField,
+    TransitionStageCommand,
+    TransitionStageUseCase,
 )
-from career_command_center.domain.errors import InvalidPaginationError
+from career_command_center.domain.errors import (
+    InvalidPaginationError,
+    OpportunityNotFoundError,
+)
 from career_command_center.domain.opportunity import Score
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.repositories.in_memory import InMemoryOfferRepository
@@ -232,5 +239,85 @@ def test_list_opportunities_sorts_by_company_stage_activity_score_and_sinks_null
         sort_by=SortField.NEXT_ACTION_DUE, sort_dir=SortDirection.ASC
     )
     assert [i.opportunity.id for i in by_due_asc.items] == ["opp-b", "opp-a", "opp-c"]
+
+
+def test_transition_stage_appends_history_and_updates_closed_or_followup_fields() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[make_opportunity(id="opp-1", stage=Stage.APPLIED)]
+    )
+    uc = TransitionStageUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+
+    updated = uc.execute(
+        TransitionStageCommand(
+            opportunity_id="opp-1",
+            to_stage=Stage.ON_HOLD,
+            comment="Paused until January",
+            next_action="Send follow-up email",
+            next_action_due=date(2027, 1, 10),
+            update_next_action=True,
+        )
+    )
+    assert updated.opportunity.stage == Stage.ON_HOLD
+    assert updated.opportunity.next_action == "Send follow-up email"
+    assert updated.opportunity.next_action_due == date(2027, 1, 10)
+    assert len(updated.opportunity.history) == 1
+    assert updated.opportunity.history[-1].from_stage == Stage.APPLIED
+    assert updated.opportunity.history[-1].to_stage == Stage.ON_HOLD
+    assert updated.opportunity.history[-1].comment == "Paused until January"
+    assert updated.opportunity.history[-1].source == "manual"
+
+    closed = uc.execute(
+        TransitionStageCommand(
+            opportunity_id="opp-1",
+            to_stage=Stage.REJECTED,
+            comment="Role filled internally",
+            rejection_reason="Internal hire",
+            learnings="Highlight distributed systems earlier",
+        )
+    )
+    assert closed.opportunity.stage == Stage.REJECTED
+    assert closed.opportunity.rejection_reason == "Internal hire"
+    assert closed.opportunity.learnings == "Highlight distributed systems earlier"
+    assert len(closed.opportunity.history) == 2
+
+    with pytest.raises(OpportunityNotFoundError):
+        uc.execute(TransitionStageCommand(opportunity_id="missing", to_stage=Stage.GHOSTED))
+
+
+def test_mark_stale_as_ghosted_transitions_only_stale_opportunities() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(id="stale-1", stage=Stage.APPLIED, last_activity_at=date(2026, 10, 1)),
+            make_opportunity(id="fresh-1", stage=Stage.APPLIED, last_activity_at=date(2026, 12, 1)),
+            make_opportunity(id="active-old", stage=Stage.RECRUITER, last_activity_at=date(2026, 9, 1)),
+        ]
+    )
+    uc = MarkStaleAsGhostedUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+
+    updated_ids = uc.execute()
+    assert updated_ids == ("stale-1",)
+    stored = {o.id: o for o in repo.list_all()}
+    assert stored["stale-1"].stage == Stage.GHOSTED
+    assert stored["stale-1"].history[-1].source == "manual"
+    assert stored["fresh-1"].stage == Stage.APPLIED
+    assert stored["active-old"].stage == Stage.RECRUITER
+
+
+def test_list_reminders_orders_overdue_first_then_upcoming() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(id="no-rem", next_action=None, next_action_due=None),
+            make_opportunity(id="upcoming", next_action="Prep", next_action_due=date(2026, 12, 10)),
+            make_opportunity(id="overdue", next_action="Follow up", next_action_due=date(2026, 12, 1)),
+            make_opportunity(id="nodate", next_action="Send portfolio", next_action_due=None),
+        ]
+    )
+    uc = ListRemindersUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    res = uc.execute()
+    assert [r.opportunity.id for r in res.items] == ["overdue", "upcoming", "nodate"]
+    assert res.overdue_count == 1
+    assert res.items[0].is_overdue is True
+    assert res.items[1].is_overdue is False
+
 
 

@@ -335,4 +335,46 @@ describe("Career Command Center tracer slice UI", () => {
     });
     expect(scoreButton.closest("th")).toHaveAttribute("aria-sort", "descending");
   });
+
+  it("opens stage transition modal and sends PATCH /api/opportunities/{id}/stage", async () => {
+    const user = userEvent.setup();
+    const patchBodies: Record<string, unknown>[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.endsWith("/api/reminders")) {
+        return new Response(
+          JSON.stringify({ items: [], overdue_count: 0, total: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/stage") && init?.method === "PATCH") {
+        patchBodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return new Response(
+          JSON.stringify({ ...OPPORTUNITIES_WIRE.items[0], stage: "final" }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /update stage: acme health tech/i }));
+    expect(screen.getByRole("dialog", { name: /update stage/i })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/target stage/i), "final");
+    await user.type(screen.getByLabelText(/comment/i), "Great technical round");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(patchBodies.length).toBe(1);
+    });
+    expect(patchBodies[0]?.to_stage).toBe("final");
+    expect(patchBodies[0]?.comment).toBe("Great technical round");
+  });
 });

@@ -223,6 +223,48 @@ const opportunityListResponseSchema = z
     availableSources: wire.available_sources,
   }));
 
+const reminderItemWireSchema = z
+  .object({
+    id: z.string().min(1),
+    company: z.string().min(1),
+    role: z.string().min(1),
+    stage: stageCodeSchema,
+    next_action: z.string().nullable(),
+    next_action_due: z.string().nullable(),
+    is_overdue: z.boolean(),
+  })
+  .transform((wire) => ({
+    id: wire.id,
+    company: wire.company,
+    role: wire.role,
+    stage: wire.stage,
+    nextAction: wire.next_action,
+    nextActionDue: wire.next_action_due,
+    isOverdue: wire.is_overdue,
+  }));
+
+const reminderListResponseSchema = z
+  .object({
+    items: z.array(reminderItemWireSchema),
+    overdue_count: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+  })
+  .transform((wire) => ({
+    items: wire.items,
+    overdueCount: wire.overdue_count,
+    total: wire.total,
+  }));
+
+const markStaleGhostedResponseSchema = z
+  .object({
+    updated_ids: z.array(z.string()),
+    updated_count: z.number().int().nonnegative(),
+  })
+  .transform((wire) => ({
+    updatedIds: wire.updated_ids,
+    updatedCount: wire.updated_count,
+  }));
+
 const apiErrorPayloadSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -242,6 +284,9 @@ export type StageCatalogResponse = z.output<typeof stageCatalogResponseSchema>;
 export type StageDefinition = StageCatalogResponse["stages"][number];
 export type OpportunitySummary = z.output<typeof opportunitySummaryWireSchema>;
 export type OpportunityListResponse = z.output<typeof opportunityListResponseSchema>;
+export type ReminderItem = z.output<typeof reminderItemWireSchema>;
+export type ReminderListResponse = z.output<typeof reminderListResponseSchema>;
+export type MarkStaleGhostedResponse = z.output<typeof markStaleGhostedResponseSchema>;
 
 export class ApiValidationError extends Error {
   readonly issues: readonly string[];
@@ -283,6 +328,39 @@ export function parseOpportunityListResponse(payload: unknown): OpportunityListR
       (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
     );
     throw new ApiValidationError("Invalid opportunities response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseOpportunitySummaryResponse(payload: unknown): OpportunitySummary {
+  const result = opportunitySummaryWireSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid opportunity response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseReminderListResponse(payload: unknown): ReminderListResponse {
+  const result = reminderListResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid reminders response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseMarkStaleGhostedResponse(payload: unknown): MarkStaleGhostedResponse {
+  const result = markStaleGhostedResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid ghosted update response from API.", issues);
   }
   return result.data;
 }

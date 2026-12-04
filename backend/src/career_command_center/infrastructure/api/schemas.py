@@ -4,7 +4,12 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from career_command_center.application.use_cases import OpportunityListResult, OpportunityView
+from career_command_center.application.use_cases import (
+    OpportunityListResult,
+    OpportunityView,
+    ReminderItem,
+    ReminderListResult,
+)
 from career_command_center.domain.stages import Stage, StageDefinition, StageGroup
 
 
@@ -182,4 +187,61 @@ class OpportunityListResponseDTO(BaseModel):
             reminder_count=result.reminder_count,
             available_focuses=list(result.available_focuses),
             available_sources=list(result.available_sources),
+        )
+
+
+class StageTransitionRequestDTO(BaseModel):
+    to_stage: Stage
+    comment: str | None = None
+    event: str | None = None
+    rejection_reason: str | None = None
+    learnings: str | None = None
+    next_action: str | None = None
+    next_action_due: date | None = None
+    update_next_action: bool = False
+
+
+class MarkStaleGhostedRequestDTO(BaseModel):
+    opportunity_ids: list[str] | None = None
+    comment: str | None = None
+
+
+class MarkStaleGhostedResponseDTO(BaseModel):
+    updated_ids: list[str]
+    updated_count: int
+
+
+class ReminderItemDTO(BaseModel):
+    id: str
+    company: str
+    role: str
+    stage: Stage
+    next_action: str | None
+    next_action_due: date | None
+    is_overdue: bool
+
+    @classmethod
+    def from_item(cls, item: ReminderItem) -> ReminderItemDTO:
+        return cls(
+            id=item.opportunity.id,
+            company=item.opportunity.company,
+            role=item.opportunity.role,
+            stage=item.opportunity.stage,
+            next_action=item.opportunity.next_action,
+            next_action_due=item.opportunity.next_action_due,
+            is_overdue=item.is_overdue,
+        )
+
+
+class ReminderListResponseDTO(BaseModel):
+    items: list[ReminderItemDTO]
+    overdue_count: int
+    total: int
+
+    @classmethod
+    def from_result(cls, result: ReminderListResult) -> ReminderListResponseDTO:
+        return cls(
+            items=[ReminderItemDTO.from_item(item) for item in result.items],
+            overdue_count=result.overdue_count,
+            total=result.total,
         )

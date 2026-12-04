@@ -5,6 +5,7 @@ import {
   ClockAlert,
   ExternalLink,
   Globe,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import type { SortDirection, SortField } from "../api/client";
@@ -44,6 +45,8 @@ export interface OpportunitiesTableProps {
   readonly sortBy: SortField;
   readonly sortDir: SortDirection;
   readonly onSortChange: (field: SortField) => void;
+  readonly onOpenStageModal: (opportunity: OpportunitySummary) => void;
+  readonly onMarkOneGhosted?: (opportunityId: string) => void;
 }
 
 export function OpportunitiesTable({
@@ -52,6 +55,8 @@ export function OpportunitiesTable({
   sortBy,
   sortDir,
   onSortChange,
+  onOpenStageModal,
+  onMarkOneGhosted,
 }: OpportunitiesTableProps) {
   const { locale, t } = useLocale();
 
@@ -124,6 +129,9 @@ export function OpportunitiesTable({
             {renderSortHeader("last_activity_at", t("colActivity"))}
             {renderSortHeader("next_action_due", t("colNextAction"))}
             {renderSortHeader("score", t("colScore"), true)}
+            <th scope="col" className="border-b border-slate-200 px-4 py-3 text-right">
+              {t("colActions")}
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
@@ -227,6 +235,32 @@ export function OpportunitiesTable({
                   ) : (
                     <span className="text-xs text-slate-500">{t("noScore")}</span>
                   )}
+                </td>
+
+                <td
+                  data-label={t("colActions")}
+                  className="px-4 py-3.5 text-right align-top whitespace-nowrap"
+                >
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenStageModal(opp)}
+                      aria-label={`${t("stageModalTitle")}: ${opp.company}`}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 transition-colors duration-150 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+                    >
+                      <SlidersHorizontal aria-hidden="true" className="h-3 w-3" />
+                      <span>{t("changeStageAction")}</span>
+                    </button>
+                    {opp.isStale && onMarkOneGhosted && (
+                      <button
+                        type="button"
+                        onClick={() => onMarkOneGhosted(opp.id)}
+                        className="cursor-pointer rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-900 transition-colors duration-150 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+                      >
+                        {t("markOneGhosted")}
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );

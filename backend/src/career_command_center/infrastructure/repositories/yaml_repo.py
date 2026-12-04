@@ -4,13 +4,15 @@ import fcntl
 import logging
 import os
 import tempfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import yaml
+
+T = TypeVar("T")
 
 from career_command_center.domain.errors import (
     InvalidTrackerDataError,
@@ -423,42 +425,67 @@ class YamlOfferRepository:
             )
         return [_parse_opportunity(item, idx) for idx, item in enumerate(raw_opps)]
 
+    def _write_document_locked(
+        self, existing_doc: dict[str, Any], opportunities: list[Opportunity]
+    ) -> None:
+        document: dict[str, Any] = dict(existing_doc)
+        document.setdefault("schema_version", 2)
+        document["updated_at"] = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        document["opportunities"] = [_serialize_opportunity(opp) for opp in opportunities]
+
+        serialized = yaml.safe_dump(
+            document,
+            sort_keys=False,
+            allow_unicode=True,
+            width=120,
+        )
+
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self._tracker_path.parent,
+                prefix=".tracker.",
+                suffix=".tmp",
+                delete=False,
+            ) as tmp_file:
+                tmp_path = Path(tmp_file.name)
+                tmp_file.write(serialized)
+                tmp_file.flush()
+                os.fsync(tmp_file.fileno())
+            os.replace(tmp_path, self._tracker_path)
+        except OSError as exc:
+            logger.exception("Failed to write tracker file atomically")
+            if tmp_path is not None and tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise StorageIOError("Failed to persist tracker file.") from exc
+
     def save_all(self, opportunities: list[Opportunity]) -> None:
         self._tracker_path.parent.mkdir(parents=True, exist_ok=True)
         with self._file_lock(exclusive=True):
             existing_doc: dict[str, Any] = {}
             if self._tracker_path.is_file():
                 existing_doc = self._read_raw_document()
+            self._write_document_locked(existing_doc, opportunities)
 
-            document: dict[str, Any] = dict(existing_doc)
-            document.setdefault("schema_version", 2)
-            document["updated_at"] = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-            document["opportunities"] = [_serialize_opportunity(opp) for opp in opportunities]
-
-            serialized = yaml.safe_dump(
-                document,
-                sort_keys=False,
-                allow_unicode=True,
-                width=120,
-            )
-
-            tmp_path: Path | None = None
-            try:
-                with tempfile.NamedTemporaryFile(
-                    mode="w",
-                    encoding="utf-8",
-                    dir=self._tracker_path.parent,
-                    prefix=".tracker.",
-                    suffix=".tmp",
-                    delete=False,
-                ) as tmp_file:
-                    tmp_path = Path(tmp_file.name)
-                    tmp_file.write(serialized)
-                    tmp_file.flush()
-                    os.fsync(tmp_file.fileno())
-                os.replace(tmp_path, self._tracker_path)
-            except OSError as exc:
-                logger.exception("Failed to write tracker file atomically")
-                if tmp_path is not None and tmp_path.exists():
-                    tmp_path.unlink(missing_ok=True)
-                raise StorageIOError("Failed to persist tracker file.") from exc
+    def mutate(
+        self,
+        mutator: Callable[[list[Opportunity]], tuple[list[Opportunity], T]],
+    ) -> T:
+        self._tracker_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._file_lock(exclusive=True):
+            existing_doc = self._read_raw_document()
+            raw_opps = existing_doc.get("opportunities")
+            if raw_opps is None:
+                current: list[Opportunity] = []
+            elif isinstance(raw_opps, list):
+                current = [_parse_opportunity(item, idx) for idx, item in enumerate(raw_opps)]
+            else:
+                raise InvalidTrackerDataError(
+                    "Field 'opportunities' must be a list.",
+                    details=[{"field": "opportunities", "issue": "invalid_type"}],
+                )
+            updated, result = mutator(current)
+            self._write_document_locked(existing_doc, updated)
+            return result

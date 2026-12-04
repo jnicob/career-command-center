@@ -13,29 +13,42 @@ from career_command_center.application.use_cases import (
     DEFAULT_PAGE_LIMIT,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
+    ListRemindersUseCase,
+    MarkStaleAsGhostedUseCase,
     OpportunityFilters,
     SortDirection,
     SortField,
+    TransitionStageCommand,
+    TransitionStageUseCase,
 )
 from career_command_center.domain.errors import (
     DomainError,
+    DuplicateOpportunityError,
     InvalidPaginationError,
     InvalidTrackerDataError,
+    OpportunityNotFoundError,
     StorageIOError,
     TrackerNotFoundError,
 )
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
     HealthResponseDTO,
+    MarkStaleGhostedRequestDTO,
+    MarkStaleGhostedResponseDTO,
     OpportunityListResponseDTO,
+    OpportunitySummaryDTO,
+    ReminderListResponseDTO,
     StageCatalogResponseDTO,
     StageDefinitionDTO,
+    StageTransitionRequestDTO,
 )
 from career_command_center.infrastructure.config import Settings, load_settings
 from career_command_center.infrastructure.repositories.yaml_repo import YamlOfferRepository
 
 _ERROR_STATUS_MAP: dict[type[DomainError], int] = {
     InvalidPaginationError: 400,
+    OpportunityNotFoundError: 404,
+    DuplicateOpportunityError: 409,
     TrackerNotFoundError: 503,
     StorageIOError: 503,
     InvalidTrackerDataError: 500,
@@ -58,6 +71,20 @@ def create_app(
         repo=resolved_repo,
         today_provider=today_provider,
         stale_after_days=resolved_settings.stale_after_days,
+    )
+    transition_stage_uc = TransitionStageUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    mark_stale_ghosted_uc = MarkStaleAsGhostedUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    list_reminders_uc = ListRemindersUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
     )
 
     app = FastAPI(
@@ -155,5 +182,50 @@ def create_app(
             sort_dir=sort_dir,
         )
         return OpportunityListResponseDTO.from_result(result)
+
+    @app.patch(
+        "/api/opportunities/{opportunity_id}/stage",
+        response_model=OpportunitySummaryDTO,
+    )
+    def transition_opportunity_stage(
+        opportunity_id: str,
+        payload: StageTransitionRequestDTO,
+    ) -> OpportunitySummaryDTO:
+        view = transition_stage_uc.execute(
+            TransitionStageCommand(
+                opportunity_id=opportunity_id,
+                to_stage=payload.to_stage,
+                comment=payload.comment,
+                event=payload.event,
+                rejection_reason=payload.rejection_reason,
+                learnings=payload.learnings,
+                next_action=payload.next_action,
+                next_action_due=payload.next_action_due,
+                update_next_action=payload.update_next_action,
+            )
+        )
+        return OpportunitySummaryDTO.from_view(view)
+
+    @app.post(
+        "/api/opportunities/mark-stale-ghosted",
+        response_model=MarkStaleGhostedResponseDTO,
+    )
+    def mark_stale_ghosted(
+        payload: MarkStaleGhostedRequestDTO,
+    ) -> MarkStaleGhostedResponseDTO:
+        updated_ids = mark_stale_ghosted_uc.execute(
+            opportunity_ids=(
+                tuple(payload.opportunity_ids) if payload.opportunity_ids is not None else None
+            ),
+            comment=payload.comment,
+        )
+        return MarkStaleGhostedResponseDTO(
+            updated_ids=list(updated_ids),
+            updated_count=len(updated_ids),
+        )
+
+    @app.get("/api/reminders", response_model=ReminderListResponseDTO)
+    def get_reminders() -> ReminderListResponseDTO:
+        return ReminderListResponseDTO.from_result(list_reminders_uc.execute())
 
     return app
