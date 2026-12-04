@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowDownWideNarrow,
@@ -11,20 +11,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import type { SortDirection, SortField } from "./api/client";
 import {
-  type CreateOpportunityPayload,
-  type SortDirection,
-  type SortField,
-  type StageTransitionPayload,
-  createOpportunity,
-  markStaleAsGhosted,
-  transitionOpportunityStage,
-} from "./api/client";
-import {
-  opportunityKeys,
   opportunityListQueryOptions,
-  qaKeys,
-  reminderKeys,
   remindersQueryOptions,
   stageCatalogQueryOptions,
 } from "./api/queries";
@@ -44,6 +33,11 @@ import { QuickEntryModal } from "./components/QuickEntryModal";
 import { RemindersPanel } from "./components/RemindersPanel";
 import { StageFilterStrip } from "./components/StageFilterStrip";
 import { StageTransitionModal } from "./components/StageTransitionModal";
+import {
+  useCreateOpportunityMutation,
+  useMarkGhostedMutation,
+  useStageTransitionMutation,
+} from "./hooks/useOpportunityMutations";
 import { useLocale } from "./i18n/LocaleContext";
 
 const PAGE_LIMIT = 100;
@@ -52,7 +46,6 @@ type ActiveTab = "pipeline" | "qa" | "prep";
 
 export function App() {
   const { t } = useLocale();
-  const queryClient = useQueryClient();
   const [cursorHistory, setCursorHistory] = useState<readonly (string | null)[]>([null]);
   const [selectedStages, setSelectedStages] = useState<readonly StageCode[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<readonly StageGroup[]>([]);
@@ -87,14 +80,6 @@ export function App() {
 
   const stagesQuery = useQuery(stageCatalogQueryOptions());
   const remindersQuery = useQuery(remindersQueryOptions());
-  const activeProcessesQuery = useQuery(
-    opportunityListQueryOptions({
-      limit: 100,
-      groups: ["active"],
-      sortBy: "last_activity_at",
-      sortDir: "desc",
-    }),
-  );
   const opportunitiesQuery = useQuery(
     opportunityListQueryOptions({
       limit: PAGE_LIMIT,
@@ -113,39 +98,9 @@ export function App() {
     }),
   );
 
-  const stageMutation = useMutation({
-    mutationFn: (payload: StageTransitionPayload) => transitionOpportunityStage(payload),
-    onSuccess: async (_data, variables) => {
-      setStageModalOpportunity(null);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
-        queryClient.invalidateQueries({ queryKey: opportunityKeys.detail(variables.opportunityId) }),
-        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
-      ]);
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: (payload: CreateOpportunityPayload) => createOpportunity(payload),
-    onSuccess: async () => {
-      setIsQuickEntryOpen(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
-        queryClient.invalidateQueries({ queryKey: qaKeys.all }),
-        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
-      ]);
-    },
-  });
-
-  const ghostedMutation = useMutation({
-    mutationFn: (opportunityIds?: readonly string[]) => markStaleAsGhosted(opportunityIds),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
-        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
-      ]);
-    },
-  });
+  const stageMutation = useStageTransitionMutation(() => setStageModalOpportunity(null));
+  const createMutation = useCreateOpportunityMutation(() => setIsQuickEntryOpen(false));
+  const ghostedMutation = useMarkGhostedMutation();
 
   const stages = stagesQuery.data?.stages ?? [];
   const stageByCode = new Map<StageCode, StageDefinition>(
@@ -211,13 +166,15 @@ export function App() {
   };
 
   const handleNextPage = () => {
-    if (data?.nextCursor) {
+    if (!opportunitiesQuery.isPlaceholderData && data?.nextCursor) {
       setCursorHistory((prev) => [...prev, data.nextCursor]);
     }
   };
 
   const handlePreviousPage = () => {
-    setCursorHistory((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    if (!opportunitiesQuery.isPlaceholderData) {
+      setCursorHistory((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    }
   };
 
   const kpiCards: readonly {
@@ -355,7 +312,6 @@ export function App() {
 
         {activeTab === "prep" && (
           <InterviewPrepView
-            activeOpportunities={activeProcessesQuery.data?.items ?? []}
             stageByCode={stageByCode}
             focusedOpportunityId={focusedPrepOppId}
           />
@@ -449,7 +405,7 @@ export function App() {
               isBulkGhostedPending={ghostedMutation.isPending}
               onBulkMarkGhosted={() => {
                 if (window.confirm(t("confirmBulkGhosted"))) {
-                  ghostedMutation.mutate(undefined);
+                  ghostedMutation.mutate({ applyAll: true });
                 }
               }}
             />
@@ -576,7 +532,9 @@ export function App() {
                   stageMutation.reset();
                   setStageModalOpportunity(opp);
                 }}
-                onMarkOneGhosted={(opportunityId) => ghostedMutation.mutate([opportunityId])}
+                onMarkOneGhosted={(opportunityId) =>
+                  ghostedMutation.mutate({ opportunityIds: [opportunityId] })
+                }
               />
 
               {(cursorHistory.length > 1 || data.nextCursor !== null) && (
@@ -584,7 +542,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={handlePreviousPage}
-                    disabled={cursorHistory.length <= 1}
+                    disabled={cursorHistory.length <= 1 || opportunitiesQuery.isPlaceholderData}
                     className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors duration-150 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                   >
                     {t("prevPage")}
@@ -592,7 +550,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={handleNextPage}
-                    disabled={data.nextCursor === null}
+                    disabled={data.nextCursor === null || opportunitiesQuery.isPlaceholderData}
                     className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors duration-150 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                   >
                     {t("nextPage")}

@@ -67,9 +67,10 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 - **Pre-Apply** — saved or in-progress applications (`saved`, `preparing`)
 - **Closed** — completed outcomes (`accepted`, `rejected`, `withdrawn`, `closed`)
 
-### Stage Filter Strip (Counters + 1-Click Filtering)
-- Every stage pill shows its **icon, localized label, and live count** across your dataset.
+### Stage Filter Strip (Counters, Stage Guide & 1-Click Filtering)
+- Every stage pill shows its **icon, localized label, and live count** across your dataset (hover any pill to see its usage hint).
 - By default, only stages with **count > 0** are shown to keep the workspace focused. Click **Show all 15 stages** (**Mostrar los 15 estados**) to inspect zero-count stages at any time.
+- Click **Stage guide** (**Guía de estados**) to expand a quick bilingual reference explaining when to use each of the 15 stages.
 - Click one or more stage pills to filter the opportunities list immediately (click again to deselect).
 - Click the **30d+ no response** pill (when > 0) to isolate stale applications in `applied` or `viewed`.
 
@@ -141,10 +142,10 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 - Duplicate entries matching the same `dedupe_key` (`company::role::date`) are automatically prevented (`409 Conflict`).
 
 ### Interview-Ready Opportunity Detail Sheet (`FR-06`)
-- Click any **company name** in the table to open its side drawer:
-  - Edit or backfill missing **Official posting URL** and **Company page URL**, company summary, and private call notes.
+- Click any **company name** in the table to open its side drawer (keyboard focus is trapped inside dialogs, `Escape` closes only the topmost dialog, and focus returns to the trigger on close):
+  - Edit or backfill missing **Official posting URL** and **Company page URL** (HTTP/S only), company summary, and private call notes. Unsaved note edits are preserved when adding or removing Q&A entries.
   - Inspect score breakdown, contacts, and the complete chronological `history[]` timeline.
-  - Add, copy, or remove **Application Q&A** entries for that opportunity.
+  - Add, copy, or remove **Application Q&A** entries atomically (`POST`/`DELETE` per entry under exclusive file lock, stamped with your local calendar date).
 
 ### Global Searchable Application Q&A Bank (`FR-07`)
 - Switch to the **Q&A Bank** (**Banco Q&A**) tab in the top navigation bar.
@@ -157,7 +158,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Practice** (**Practicar**) directly on any active-stage row (`recruiter`, `technical`, `architecture`, `final`, `offer`):
 - **Active Process Practice (`FR-08`):** Copy a role-tailored mock interview prompt pre-configured for `run-interview-practice` in the active UI language (`EN` or `ES`).
 - **Technical & Architecture Drills (`FR-08`):** Filter practice exercises by stack (`React / TS`, `Python / FastAPI`, `API / Hexagonal`, `HL7 / FHIR`, `SQL / Debugging`) with an integrated countdown timer (`15m`, `30m`, `45m`) and interactive checklist.
-- **Bilingual STAR Story Bank (`FR-09`):** Search and filter verified claims loaded from `<CAREER_DATA_DIR>/master-cv/evidence-bank.yaml` (falls back cleanly to `data/sample/master-cv/evidence-bank.yaml` in demo mode).
+- **Bilingual STAR Story Bank (`FR-09`):** Search and filter verified claims loaded from `<CAREER_DATA_DIR>/master-cv/evidence-bank.yaml` (supports structured 4-part `star_en` / `star_es` **Situation, Task, Action, Result** entries with fallback for legacy claims; ships anonymized bilingual examples in `data/sample/master-cv/evidence-bank.yaml`).
 - **Stage-Specific Playbooks (`FR-10`):** Concise bilingual checklists and smart questions to ask interviewers across **Recruiter**, **Technical / Live Coding**, **Architecture / System Design**, and **Final / Cultural & Negotiation**.
 
 ---
@@ -167,6 +168,7 @@ Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Prac
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
 - Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving both top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) and any extra per-opportunity fields (such as `offer_summary` or agent-added keys) so both the web UI and AI agents can safely share the same file.
 - Input validation enforces non-empty company/role/Q&A text, HTTP(S)-only URLs, unique opportunity IDs, and canonical duplicate detection (`company` + `role` + `date`).
+- The frontend uses local system fonts with **zero external font/CDN requests** on page load, keeping the app 100% offline-friendly and local-first.
 - Never commit `.env` or your private data directory into this repository.
 
 ---

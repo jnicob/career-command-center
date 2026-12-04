@@ -167,12 +167,13 @@ export async function transitionOpportunityStage(
 }
 
 export async function markStaleAsGhosted(
-  opportunityIds?: readonly string[],
+  options: { opportunityIds?: readonly string[]; applyAll?: boolean },
 ): Promise<MarkStaleGhostedResponse> {
   const payload = await fetchJson("/api/opportunities/mark-stale-ghosted", {
     method: "POST",
     body: {
-      opportunity_ids: opportunityIds ? [...opportunityIds] : null,
+      opportunity_ids: options.opportunityIds ? [...options.opportunityIds] : null,
+      apply_all: Boolean(options.applyAll),
     },
   });
   return parseMarkStaleGhostedResponse(payload);
@@ -278,6 +279,43 @@ export async function updateOpportunity(
   const payload = await fetchJson(
     `/api/opportunities/${encodeURIComponent(input.opportunityId)}`,
     { method: "PATCH", body },
+  );
+  return parseOpportunityDetailResponse(payload);
+}
+
+export interface AddOpportunityQAPayload {
+  readonly opportunityId: string;
+  readonly question: string;
+  readonly answer: string;
+  readonly tags: readonly string[];
+  readonly askedAt: string;
+}
+
+export async function addOpportunityQA(
+  input: AddOpportunityQAPayload,
+): Promise<OpportunityDetail> {
+  const payload = await fetchJson(
+    `/api/opportunities/${encodeURIComponent(input.opportunityId)}/qa`,
+    {
+      method: "POST",
+      body: {
+        question: input.question.trim(),
+        answer: input.answer.trim(),
+        tags: [...input.tags],
+        asked_at: input.askedAt,
+      },
+    },
+  );
+  return parseOpportunityDetailResponse(payload);
+}
+
+export async function deleteOpportunityQA(
+  opportunityId: string,
+  qaIndex: number,
+): Promise<OpportunityDetail> {
+  const payload = await fetchJson(
+    `/api/opportunities/${encodeURIComponent(opportunityId)}/qa/${qaIndex}`,
+    { method: "DELETE" },
   );
   return parseOpportunityDetailResponse(payload);
 }

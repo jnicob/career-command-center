@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +15,7 @@ const STAGES_WIRE = {
     { code: "ghosted", group: "waiting", label_en: "No Response (30d+)", label_es: "Sin respuesta (+30d)", icon: "clock-alert", color: "amber", order: 4 },
     { code: "on_hold", group: "waiting", label_en: "On Hold", label_es: "En pausa", icon: "pause-circle", color: "purple", order: 5 },
     { code: "recruiter", group: "active", label_en: "Recruiter / Screening", label_es: "Recruiter / Screening", icon: "phone", color: "teal", order: 6 },
-    { code: "technical", group: "active", label_en: "Technical / Challenge", label_es: "Técnica / Prueba", icon: "code", color: "emerald", order: 7 },
+    { code: "technical", group: "active", label_en: "Technical / Challenge", label_es: "Técnica / Prueba", icon: "code", color: "emerald", order: 7, description_en: "Technical interview or coding challenge.", description_es: "Entrevista técnica o prueba de código." },
     { code: "architecture", group: "active", label_en: "Architecture / Manager", label_es: "Arquitectura / Manager", icon: "layers", color: "green", order: 8 },
     { code: "final", group: "active", label_en: "Final / Cultural", label_es: "Final / Cultural", icon: "award", color: "lime", order: 9 },
     { code: "offer", group: "active", label_en: "Offer Received", label_es: "Oferta recibida", icon: "sparkles", color: "yellow", order: 10 },
@@ -525,5 +525,87 @@ describe("Career Command Center tracer slice UI", () => {
     // Switch playbook tab to Architecture / System Design
     await user.click(screen.getByRole("tab", { name: /architecture \/ system design/i }));
     expect(screen.getByText(/functional \+ non-functional requirements/i)).toBeInTheDocument();
+  });
+
+  it("handles stacked Escape, preserves notes draft on atomic Q&A add, blocks unsafe drawer URLs, and shows stage hints", async () => {
+    const user = userEvent.setup();
+    const qaPostUrls: string[] = [];
+
+    const detailPayload = {
+      ...OPPORTUNITIES_WIRE.items[0],
+      official_url: "javascript:alert(1)",
+      contacts: [],
+      application_qa: [],
+      history: [],
+      rejection_reason: null,
+      learnings: null,
+      private_notes: "Initial note",
+    };
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.endsWith("/api/reminders")) {
+        return new Response(
+          JSON.stringify({ items: [], overdue_count: 0, total: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/opportunities/opp-1/qa") && init?.method === "POST") {
+        qaPostUrls.push(url);
+        return new Response(
+          JSON.stringify({
+            ...detailPayload,
+            application_qa: [
+              { question: "Notice?", answer: "2 weeks", tags: ["availability"], asked_at: "2026-12-04" },
+            ],
+          }),
+          { status: 201 },
+        );
+      }
+      if (url.endsWith("/api/opportunities/opp-1")) {
+        return new Response(JSON.stringify(detailPayload), { status: 200 });
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+
+    // Expand Stage Guide to see contextual stage hint
+    await user.click(screen.getByRole("button", { name: /stage guide/i }));
+    expect(screen.getByText("Technical interview or coding challenge.")).toBeInTheDocument();
+
+    // Open detail drawer; unsafe javascript: URL must NOT render an anchor link inside drawer
+    await user.click(screen.getByRole("button", { name: "Acme Health Tech" }));
+    const drawer = await screen.findByRole("dialog", { name: "Acme Health Tech" });
+    expect(drawer).toBeInTheDocument();
+    expect(within(drawer).queryByRole("link", { name: /open job posting/i })).not.toBeInTheDocument();
+
+    // Edit notes draft, then add a Q&A atomically -> unsaved notes draft must survive!
+    const notesInput = within(drawer).getByLabelText(/private notes/i);
+    await user.clear(notesInput);
+    await user.type(notesInput, "Unsaved draft note");
+
+    await user.type(within(drawer).getByLabelText(/initial screening question/i), "Notice?");
+    await user.type(within(drawer).getByLabelText(/^answer$/i), "2 weeks");
+    await user.click(within(drawer).getByRole("button", { name: /add q&a/i }));
+
+    await waitFor(() => {
+      expect(qaPostUrls.length).toBe(1);
+    });
+    expect(within(drawer).getByLabelText(/private notes/i)).toHaveValue("Unsaved draft note");
+
+    // Open Stage modal from inside Drawer -> Escape closes ONLY Stage modal, leaving Drawer open!
+    await user.click(within(drawer).getByRole("button", { name: /^update stage$/i }));
+    const stageModal = screen.getByRole("dialog", { name: /update stage/i });
+    expect(stageModal).toBeInTheDocument();
+    expect(within(stageModal).getByText("Technical interview or coding challenge.")).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: /update stage/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Acme Health Tech" })).toBeInTheDocument();
   });
 });

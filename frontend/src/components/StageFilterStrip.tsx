@@ -1,4 +1,5 @@
-import { ClockAlert } from "lucide-react";
+import { ClockAlert, HelpCircle } from "lucide-react";
+import { useState } from "react";
 
 import type { StageCode, StageDefinition } from "../api/schemas";
 import { useLocale } from "../i18n/LocaleContext";
@@ -32,6 +33,7 @@ export function StageFilterStrip({
   isBulkGhostedPending = false,
 }: StageFilterStripProps) {
   const { locale, t } = useLocale();
+  const [showGuide, setShowGuide] = useState(false);
   const selectedSet = new Set(selectedStages);
 
   const visibleStages = showAllStages
@@ -64,6 +66,16 @@ export function StageFilterStrip({
               {showAllStages ? t("showPopulatedStages") : t("showAllStages")}
             </button>
           )}
+          <button
+            type="button"
+            aria-expanded={showGuide}
+            aria-controls="stage-help-guide"
+            onClick={() => setShowGuide((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+          >
+            <HelpCircle aria-hidden="true" className="h-3.5 w-3.5 text-sky-700" />
+            <span>{t("stageGuideToggle")}</span>
+          </button>
         </div>
 
         {staleCount > 0 && (
@@ -98,15 +110,19 @@ export function StageFilterStrip({
         )}
       </div>
 
+      <p className="mt-1.5 text-xs text-slate-600">{t("stageGuideHint")}</p>
+
       <div className="mt-3 flex flex-wrap gap-2">
         {visibleStages.map((stage) => {
           const count = stageCounts[stage.code] ?? 0;
           const isSelected = selectedSet.has(stage.code);
+          const hint = locale === "es" ? stage.descriptionEs : stage.descriptionEn;
           return (
             <button
               key={stage.code}
               type="button"
               aria-pressed={isSelected}
+              title={hint || undefined}
               onClick={() => onToggleStage(stage.code)}
               className={[
                 "inline-flex cursor-pointer items-center gap-1.5 rounded-full pr-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-1 motion-reduce:transition-none",
@@ -129,6 +145,27 @@ export function StageFilterStrip({
           );
         })}
       </div>
+
+      {showGuide && (
+        <div
+          id="stage-help-guide"
+          className="mt-4 grid gap-2 rounded-lg border border-slate-200 bg-slate-50/80 p-3 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {stages.map((stage) => (
+            <div key={stage.code} className="flex flex-col gap-1 rounded-md bg-white p-2.5 border border-slate-200/80">
+              <div className="flex items-center justify-between gap-2">
+                <StageBadge stage={stage} locale={locale} />
+                <span className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  {stageCounts[stage.code] ?? 0}
+                </span>
+              </div>
+              <p className="text-xs text-slate-600">
+                {locale === "es" ? stage.descriptionEs : stage.descriptionEn}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

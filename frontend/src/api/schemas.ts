@@ -73,6 +73,8 @@ const stageDefinitionWireSchema = z.object({
   icon: stageIconSchema,
   color: stageColorSchema,
   order: z.number().int().nonnegative(),
+  description_en: z.string().default(""),
+  description_es: z.string().default(""),
 });
 
 const stageCatalogResponseSchema = z
@@ -88,6 +90,8 @@ const stageCatalogResponseSchema = z
       icon: stage.icon,
       color: stage.color,
       order: stage.order,
+      descriptionEn: stage.description_en,
+      descriptionEs: stage.description_es,
     })),
   }));
 
@@ -408,6 +412,13 @@ const qaSearchResponseSchema = z
     availableTags: wire.available_tags,
   }));
 
+const starStoryWireSchema = z.object({
+  situation: z.string(),
+  task: z.string(),
+  action: z.string(),
+  result: z.string(),
+});
+
 const evidenceClaimWireSchema = z
   .object({
     id: z.string(),
@@ -417,6 +428,8 @@ const evidenceClaimWireSchema = z
     classification: z.string(),
     experience_id: z.string().nullable(),
     notes: z.string().nullable(),
+    star_en: starStoryWireSchema.nullable().optional(),
+    star_es: starStoryWireSchema.nullable().optional(),
   })
   .transform((wire) => ({
     id: wire.id,
@@ -426,6 +439,8 @@ const evidenceClaimWireSchema = z
     classification: wire.classification,
     experienceId: wire.experience_id,
     notes: wire.notes,
+    starEn: wire.star_en ?? null,
+    starEs: wire.star_es ?? null,
   }));
 
 const evidenceListResponseSchema = z

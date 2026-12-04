@@ -18,6 +18,8 @@ describe("API boundary Zod schemas", () => {
           icon: "code",
           color: "emerald",
           order: 7,
+          description_en: "Technical round",
+          description_es: "Ronda técnica",
         },
       ],
     });
@@ -31,6 +33,8 @@ describe("API boundary Zod schemas", () => {
         icon: "code",
         color: "emerald",
         order: 7,
+        descriptionEn: "Technical round",
+        descriptionEs: "Ronda técnica",
       },
     ]);
   });

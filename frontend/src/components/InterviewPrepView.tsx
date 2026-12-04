@@ -13,14 +13,17 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { evidenceQueryOptions } from "../api/queries";
+import {
+  evidenceQueryOptions,
+  opportunityDetailQueryOptions,
+  opportunityListQueryOptions,
+} from "../api/queries";
 import type { OpportunitySummary, StageCode, StageDefinition } from "../api/schemas";
 import { STAGE_PLAYBOOKS, TECHNICAL_DRILLS } from "../data/interviewContent";
 import { useLocale } from "../i18n/LocaleContext";
 import { StageBadge } from "./StageBadge";
 
 export interface InterviewPrepViewProps {
-  readonly activeOpportunities: readonly OpportunitySummary[];
   readonly stageByCode: ReadonlyMap<StageCode, StageDefinition>;
   readonly focusedOpportunityId: string | null;
 }
@@ -59,7 +62,6 @@ function formatSeconds(totalSeconds: number): string {
 }
 
 export function InterviewPrepView({
-  activeOpportunities,
   stageByCode,
   focusedOpportunityId,
 }: InterviewPrepViewProps) {
@@ -74,8 +76,29 @@ export function InterviewPrepView({
   const [activePlaybookId, setActivePlaybookId] =
     useState<(typeof STAGE_PLAYBOOKS)[number]["id"]>("recruiter");
 
+  const activeListQuery = useQuery(
+    opportunityListQueryOptions({
+      limit: 500,
+      groups: ["active"],
+      sortBy: "last_activity_at",
+      sortDir: "desc",
+    }),
+  );
+
+  const focusedDetailQuery = useQuery({
+    ...opportunityDetailQueryOptions(focusedOpportunityId ?? ""),
+    enabled: Boolean(focusedOpportunityId),
+  });
+
   const evidenceQuery = useQuery(evidenceQueryOptions({ q: starSearch, tech: starTech }));
   const evidenceData = evidenceQuery.data;
+
+  const baseActive = activeListQuery.data?.items ?? [];
+  const focusedDetail = focusedDetailQuery.data;
+  const activeOpportunities: readonly OpportunitySummary[] =
+    focusedDetail && !baseActive.some((item) => item.id === focusedDetail.id)
+      ? [focusedDetail, ...baseActive]
+      : baseActive;
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -365,36 +388,57 @@ export function InterviewPrepView({
 
         {evidenceData && evidenceData.items.length > 0 && (
           <ul className="mt-4 grid gap-3 md:grid-cols-2">
-            {evidenceData.items.map((claim) => (
-              <li key={claim.id} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5">
-                <p className="text-xs font-bold text-slate-900">
-                  <span className="text-sky-800">
-                    {locale === "es" ? "Situación / Acción:" : "Situation / Action:"}
-                  </span>{" "}
-                  {claim.claim}
-                </p>
-                {claim.result && (
-                  <p className="mt-1.5 text-xs text-emerald-900">
-                    <strong>{locale === "es" ? "Resultado:" : "Result:"}</strong> {claim.result}
-                  </p>
-                )}
-                {claim.notes && (
-                  <p className="mt-1 text-xs text-slate-600">{claim.notes}</p>
-                )}
-                {claim.technologies.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    {claim.technologies.map((tech) => (
-                      <span
-                        key={tech}
-                        className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 border border-slate-200"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
+            {evidenceData.items.map((claim) => {
+              const star = locale === "es" ? (claim.starEs ?? claim.starEn) : (claim.starEn ?? claim.starEs);
+              return (
+                <li key={claim.id} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs">
+                  {star ? (
+                    <>
+                      <p className="text-slate-900">
+                        <strong className="text-sky-800">{t("starSituation")}:</strong> {star.situation}
+                      </p>
+                      <p className="text-slate-900">
+                        <strong className="text-indigo-800">{t("starTask")}:</strong> {star.task}
+                      </p>
+                      <p className="text-slate-900">
+                        <strong className="text-slate-800">{t("starAction")}:</strong> {star.action}
+                      </p>
+                      <p className="text-emerald-900">
+                        <strong>{t("starResult")}:</strong> {star.result}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-slate-900">
+                        <strong className="text-sky-800">{t("starSituation")} / {t("starAction")}:</strong>{" "}
+                        {claim.claim}
+                      </p>
+                      <p className="text-slate-600">
+                        <strong className="text-indigo-800">{t("starTask")}:</strong>{" "}
+                        {claim.notes || t("starTaskPending")}
+                      </p>
+                      {claim.result && (
+                        <p className="text-emerald-900">
+                          <strong>{t("starResult")}:</strong> {claim.result}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {claim.technologies.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-1">
+                      {claim.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

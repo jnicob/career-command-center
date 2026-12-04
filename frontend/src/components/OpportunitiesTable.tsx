@@ -12,17 +12,8 @@ import {
 import type { SortDirection, SortField } from "../api/client";
 import type { OpportunitySummary, StageCode, StageDefinition } from "../api/schemas";
 import { useLocale } from "../i18n/LocaleContext";
+import { isSafeHttpUrl } from "../utils/url";
 import { StageBadge } from "./StageBadge";
-
-function isSafeHttpUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
 
 function resolveOpportunityLink(
   opp: OpportunitySummary,
