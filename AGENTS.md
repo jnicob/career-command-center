@@ -19,6 +19,7 @@ Local-first, open-source-ready command center for job application tracking, reus
 
 - **Strict TDD:** red test → minimal implementation → green → verify.
 - **Strict Privacy:** never commit `.env`, `data/local/`, real applications, personal emails, IDs, or secrets.
+- **Living User Manual:** every user-facing feature or UI/API behavior change MUST update `docs/USER_MANUAL.md` in the same PR (enforced by `./scripts/check_user_manual.sh` and CI).
 - **Repository Skills:** `.agents/skills/` contains 22 versioned skills copied from `ai-config`. Load the relevant skill before implementing each layer (`nico-python`, `nico-api-design`, `nico-testing`, `nico-typescript`, `nico-react-nextjs`, `nico-tailwind`, `nico-tanstack-query`, `nico-zod`, `nico-forms-inputs`, `nico-accessibility`, `nico-ui-ux`, `nico-vitest`, `run-interview-practice`).
 - **Commits:** small, descriptive (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`) and only when requested by the user (except `STATUS.md`/`DECISIONS.md` checkpoints).
 

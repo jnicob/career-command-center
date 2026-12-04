@@ -1,4 +1,4 @@
-.PHONY: dev test test-backend test-frontend typecheck
+.PHONY: dev test test-backend test-frontend typecheck check-docs
 
 dev:
 	./scripts/dev.sh
@@ -11,5 +11,8 @@ typecheck:
 
 test-frontend:
 	cd frontend && npm test
+
+check-docs:
+	./scripts/check_user_manual.sh
 
 test: test-backend typecheck test-frontend

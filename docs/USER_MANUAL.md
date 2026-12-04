@@ -1,0 +1,120 @@
+# Career Command Center — User Manual
+
+> **Living document:** This manual is updated in the same PR whenever user-facing behavior changes (enforced via `scripts/check_user_manual.sh`, CI, and `AGENTS.md`).
+
+---
+
+## 1. Overview
+
+**Career Command Center** is a local-first, bilingual (**EN / ES**) dashboard for managing job applications from first discovery through offer acceptance, keeping reusable screening Q&A answers ready, and preparing for active interviews.
+
+All personal data stays outside this repository in the folder configured via `CAREER_DATA_DIR` in `.env`. By default, the app loads the anonymized demo dataset under `data/sample/`.
+
+---
+
+## 2. Quick Start
+
+### Prerequisites
+- **Python 3.11+** (with [`uv`](https://docs.astral.sh/uv/) or `venv`)
+- **Node.js 20+** and **npm**
+
+### First-Time Setup
+
+```bash
+# 1. Configure environment (defaults to ./data/sample; point to your private data folder if desired)
+cp .env.example .env
+
+# 2. Install backend dependencies
+cd backend
+uv venv .venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+cd ..
+
+# 3. Install frontend dependencies
+cd frontend
+npm install
+cd ..
+```
+
+### Starting the App (One Command)
+
+```bash
+./scripts/dev.sh
+# or:
+make dev
+```
+
+- **Frontend UI:** http://127.0.0.1:5173
+- **Backend API & OpenAPI docs:** http://127.0.0.1:8000/docs
+- Press `Ctrl+C` to stop both backend and frontend cleanly.
+
+---
+
+## 3. Switching Language (`EN | ES`)
+
+Use the **EN | ES** toggle in the top-right corner of the header to switch the entire interface immediately without reloading the page:
+- Your choice is saved in `localStorage` (`ccc.locale`) and restored automatically on future visits.
+- Stage names, KPIs, column headers, empty states, and accessibility labels update instantly so you can switch seamlessly between English and Spanish interviews.
+
+---
+
+## 4. Pipeline Overview & 15 Official Stages
+
+The top KPI strip summarizes your pipeline across four stage groups:
+- **Total** — all tracked opportunities
+- **Active** — ongoing interview loops and offers (`recruiter`, `technical`, `architecture`, `final`, `offer`)
+- **Waiting** — submitted or paused applications (`applied`, `viewed`, `ghosted`, `on_hold`)
+- **Pre-Apply** — saved or in-progress applications (`saved`, `preparing`)
+- **Closed** — completed outcomes (`accepted`, `rejected`, `withdrawn`, `closed`)
+
+### Official 15-Stage Reference
+
+| Group | Code | English Label | Spanish Label | Meaning |
+|---|---|---|---|---|
+| **Pre-Apply** | `saved` | Saved | Guardada | Bookmarked opportunity pending decision |
+| | `preparing` | Preparing | Preparando | Tailoring CV variant or answers |
+| **Waiting** | `applied` | Applied | Aplicada | Submitted within normal window (≤30 days) |
+| | `viewed` | CV Viewed | CV visto / leído | Application or CV viewed on job board/ATS |
+| | `ghosted` | No Response (30d+) | Sin respuesta (+30d) | Exceeded 30 days with no response |
+| | `on_hold` | On Hold | En pausa | Temporarily paused with a follow-up date |
+| **Active** | `recruiter` | Recruiter / Screening | Recruiter / Screening | HR/scout screening call |
+| | `technical` | Technical / Challenge | Técnica / Prueba | Technical interview, live coding, or take-home |
+| | `architecture` | Architecture / Manager | Arquitectura / Manager | System design or Hiring Manager round |
+| | `final` | Final / Cultural | Final / Cultural | Final team/leadership round |
+| | `offer` | Offer Received | Oferta recibida | Proposal or negotiation |
+| **Closed** | `accepted` | Accepted | Aceptada | Offer accepted / signed |
+| | `rejected` | Rejected | Rechazada | Rejected by company |
+| | `withdrawn` | Withdrawn | Retirada por mí | Withdrawn or skipped by candidate |
+| | `closed` | Role Closed | Vacante cerrada | Position filled or cancelled |
+
+---
+
+## 5. Opportunities List & External Links
+
+- Each row displays **Company & Role**, **Stage** (icon + color + localized label), **Focus & Location**, **Last Activity**, **Next Action**, and **Score**.
+- **30d+ No-Response Badge:** Opportunities in `applied` or `viewed` whose `last_activity_at` is more than 30 days old are automatically flagged non-destructively with a `30d+ stale` / `Sin respuesta +30d` badge.
+- **External Link Fallback:** When an opportunity has a valid `http(s)` URL, a clickable icon appears next to the company name using this fallback order:
+  1. `official_url` (job posting icon)
+  2. First entry of `source_urls` (job posting icon)
+  3. `company_url` (globe icon)
+  - If no link icon appears, the entry in `tracker.yaml` currently has no URL recorded (common for opportunities imported from confirmation emails).
+- **Keyboard & Responsive Access:** The table container is keyboard-focusable (`Tab` + arrow keys to scroll) and collapses into readable stacked cards on narrow screens.
+
+---
+
+## 6. Data Storage & AI-Agent Compatibility
+
+- Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
+- Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) so both the web UI and AI agents can safely share the same file.
+- Never commit `.env` or your private data directory into this repository.
+
+---
+
+## 7. Troubleshooting
+
+| Symptom | Cause & Resolution |
+|---|---|
+| `Could not load opportunities` (`503 tracker_not_found`) | Verify `CAREER_DATA_DIR` in `.env` points to a directory containing `applications/tracker.yaml`, then click **Retry**. |
+| `Backend virtualenv not found` when running `./scripts/dev.sh` | Run `cd backend && uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"`. |
+| Port `8000` or `5173` already in use | Override `API_PORT` and `VITE_API_URL` in `.env`, or stop the conflicting local process. |
+| Some rows have no link icon | Those entries have `official_url: null`, `source_urls: []`, and `company_url: null` in `tracker.yaml`. Add a URL in the file (or via the Opportunity Detail view once enabled). |
