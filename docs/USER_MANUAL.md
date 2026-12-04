@@ -58,14 +58,27 @@ Use the **EN | ES** toggle in the top-right corner of the header to switch the e
 
 ---
 
-## 4. Pipeline Overview & 15 Official Stages
+## 4. Pipeline Overview, Stage Counters & Filtering
 
-The top KPI strip summarizes your pipeline across four stage groups:
+The top KPI strip summarizes your pipeline across four stage groups — click any KPI card (`Active`, `Waiting`, `Pre-Apply`, `Closed`) to filter immediately by that group, or click **Total** to clear stage/group filters:
 - **Total** — all tracked opportunities
 - **Active** — ongoing interview loops and offers (`recruiter`, `technical`, `architecture`, `final`, `offer`)
 - **Waiting** — submitted or paused applications (`applied`, `viewed`, `ghosted`, `on_hold`)
 - **Pre-Apply** — saved or in-progress applications (`saved`, `preparing`)
 - **Closed** — completed outcomes (`accepted`, `rejected`, `withdrawn`, `closed`)
+
+### Stage Filter Strip (Counters + 1-Click Filtering)
+- Every stage pill shows its **icon, localized label, and live count** across your dataset.
+- By default, only stages with **count > 0** are shown to keep the workspace focused. Click **Show all 15 stages** (**Mostrar los 15 estados**) to inspect zero-count stages at any time.
+- Click one or more stage pills to filter the opportunities list immediately (click again to deselect).
+- Click the **30d+ no response** pill (when > 0) to isolate stale applications in `applied` or `viewed`.
+
+### Combinable Search & Filter Bar
+- **Instant Search:** filters across company, role, company summary, private notes, location, and next action (press `Esc` to clear).
+- **Profile Focus & Source:** filter by any `profile_focus` or `source` present in your tracker.
+- **Date Range (`From` / `To`):** filter by application date (falling back to `last_activity_at`).
+- **Reminders toggle:** show only opportunities with an active `next_action` or `next_action_due`.
+- **Clear filters:** appears whenever any filter is active to reset the view in one click.
 
 ### Official 15-Stage Reference
 

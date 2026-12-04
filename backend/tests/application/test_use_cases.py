@@ -7,6 +7,7 @@ import pytest
 from career_command_center.application.use_cases import (
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
+    OpportunityFilters,
 )
 from career_command_center.domain.errors import InvalidPaginationError
 from career_command_center.domain.stages import Stage, StageGroup
@@ -103,3 +104,74 @@ def test_list_opportunities_rejects_invalid_limit_or_cursor() -> None:
 
     with pytest.raises(InvalidPaginationError):
         use_case.execute(limit=10, cursor="-1")
+
+
+def test_list_opportunities_returns_stage_counts_facets_and_applies_combinable_filters() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="opp-1",
+                company="Acme Health",
+                role="FHIR Engineer",
+                stage=Stage.TECHNICAL,
+                profile_focus="healthcare",
+                source="linkedin",
+                applied_at=date(2026, 12, 1),
+                last_activity_at=date(2026, 12, 2),
+                next_action="Prep API round",
+                next_action_due=date(2026, 12, 5),
+                private_notes="Focus on HL7 messaging",
+            ),
+            make_opportunity(
+                id="opp-2",
+                company="Nimbus AI",
+                role="Full-Stack Engineer",
+                stage=Stage.APPLIED,
+                profile_focus="ai_platform",
+                source="referral",
+                applied_at=date(2026, 10, 10),
+                last_activity_at=date(2026, 10, 10),
+            ),
+            make_opportunity(
+                id="opp-3",
+                company="Beta Cloud",
+                role="Backend Engineer",
+                stage=Stage.REJECTED,
+                profile_focus="backend",
+                source="linkedin",
+                applied_at=date(2026, 11, 20),
+                last_activity_at=date(2026, 11, 25),
+            ),
+        ]
+    )
+    use_case = ListOpportunitiesUseCase(repo=repo, today_provider=lambda: date(2026, 12, 3))
+
+    by_stage = use_case.execute(filters=OpportunityFilters(stages=(Stage.TECHNICAL,)))
+    assert by_stage.total == 1
+    assert by_stage.unfiltered_total == 3
+    assert by_stage.stage_counts[Stage.TECHNICAL] == 1
+    assert by_stage.stage_counts[Stage.APPLIED] == 1
+    assert by_stage.stage_counts[Stage.SAVED] == 0
+    assert by_stage.reminder_count == 1
+    assert by_stage.available_focuses == ("ai_platform", "backend", "healthcare")
+    assert by_stage.available_sources == ("linkedin", "referral")
+    assert [i.opportunity.id for i in by_stage.items] == ["opp-1"]
+
+    by_search = use_case.execute(filters=OpportunityFilters(q="hl7"))
+    assert [i.opportunity.id for i in by_search.items] == ["opp-1"]
+
+    by_stale = use_case.execute(filters=OpportunityFilters(stale_only=True))
+    assert [i.opportunity.id for i in by_stale.items] == ["opp-2"]
+
+    by_reminder = use_case.execute(filters=OpportunityFilters(has_reminder=True))
+    assert [i.opportunity.id for i in by_reminder.items] == ["opp-1"]
+
+    by_date_and_source = use_case.execute(
+        filters=OpportunityFilters(
+            source="linkedin",
+            date_from=date(2026, 11, 1),
+            date_to=date(2026, 11, 30),
+        )
+    )
+    assert [i.opportunity.id for i in by_date_and_source.items] == ["opp-3"]
+

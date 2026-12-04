@@ -13,6 +13,7 @@ from career_command_center.application.use_cases import (
     DEFAULT_PAGE_LIMIT,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
+    OpportunityFilters,
 )
 from career_command_center.domain.errors import (
     DomainError,
@@ -21,6 +22,7 @@ from career_command_center.domain.errors import (
     StorageIOError,
     TrackerNotFoundError,
 )
+from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
     HealthResponseDTO,
     OpportunityListResponseDTO,
@@ -120,8 +122,28 @@ def create_app(
     def get_opportunities(
         limit: int = Query(default=DEFAULT_PAGE_LIMIT),
         cursor: str | None = Query(default=None),
+        stage: list[Stage] | None = Query(default=None),
+        group: list[StageGroup] | None = Query(default=None),
+        q: str | None = Query(default=None),
+        profile_focus: str | None = Query(default=None),
+        source: str | None = Query(default=None),
+        has_reminder: bool = Query(default=False),
+        stale_only: bool = Query(default=False),
+        date_from: date | None = Query(default=None),
+        date_to: date | None = Query(default=None),
     ) -> OpportunityListResponseDTO:
-        result = list_opportunities_uc.execute(limit=limit, cursor=cursor)
+        filters = OpportunityFilters(
+            stages=tuple(stage or ()),
+            groups=tuple(group or ()),
+            q=q,
+            profile_focus=profile_focus,
+            source=source,
+            has_reminder=has_reminder,
+            stale_only=stale_only,
+            date_from=date_from,
+            date_to=date_to,
+        )
+        result = list_opportunities_uc.execute(limit=limit, cursor=cursor, filters=filters)
         return OpportunityListResponseDTO.from_result(result)
 
     return app

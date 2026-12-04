@@ -85,6 +85,7 @@ const OPPORTUNITIES_WIRE = {
     },
   ],
   total: 2,
+  unfiltered_total: 2,
   limit: 100,
   next_cursor: null,
   group_counts: {
@@ -93,7 +94,27 @@ const OPPORTUNITIES_WIRE = {
     active: 1,
     closed: 0,
   },
+  stage_counts: {
+    saved: 0,
+    preparing: 0,
+    applied: 1,
+    viewed: 0,
+    ghosted: 0,
+    on_hold: 0,
+    recruiter: 0,
+    technical: 1,
+    architecture: 0,
+    final: 0,
+    offer: 0,
+    accepted: 0,
+    rejected: 0,
+    withdrawn: 0,
+    closed: 0,
+  },
   stale_count: 1,
+  reminder_count: 1,
+  available_focuses: ["ai_platform", "healthcare"],
+  available_sources: ["sample"],
 };
 
 function renderApp() {
@@ -201,10 +222,31 @@ describe("Career Command Center tracer slice UI", () => {
         JSON.stringify({
           items: [],
           total: 0,
+          unfiltered_total: 0,
           limit: 100,
           next_cursor: null,
           group_counts: { pre_apply: 0, waiting: 0, active: 0, closed: 0 },
+          stage_counts: {
+            saved: 0,
+            preparing: 0,
+            applied: 0,
+            viewed: 0,
+            ghosted: 0,
+            on_hold: 0,
+            recruiter: 0,
+            technical: 0,
+            architecture: 0,
+            final: 0,
+            offer: 0,
+            accepted: 0,
+            rejected: 0,
+            withdrawn: 0,
+            closed: 0,
+          },
           stale_count: 0,
+          reminder_count: 0,
+          available_focuses: [],
+          available_sources: [],
         }),
         { status: 200 },
       );
@@ -213,5 +255,48 @@ describe("Career Command Center tracer slice UI", () => {
     renderApp();
 
     expect(await screen.findByText(/no opportunities found/i)).toBeInTheDocument();
+  });
+
+  it("hides zero-count stages by default, toggles all 15, and filters on stage click", async () => {
+    const user = userEvent.setup();
+    const requestedUrls: string[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      requestedUrls.push(url);
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.includes("stage=technical")) {
+        return new Response(
+          JSON.stringify({
+            ...OPPORTUNITIES_WIRE,
+            items: [OPPORTUNITIES_WIRE.items[0]],
+            total: 1,
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+    // Zero-count stage "Saved" is hidden by default
+    expect(screen.queryByRole("button", { name: /saved/i })).not.toBeInTheDocument();
+
+    // Clicking "Show all 15 stages" reveals zero-count stages
+    await user.click(screen.getByRole("button", { name: /show all 15 stages/i }));
+    expect(screen.getByRole("button", { name: /saved/i })).toBeInTheDocument();
+
+    // Clicking a populated stage button filters automatically
+    await user.click(screen.getByRole("button", { name: /technical \/ challenge/i }));
+    await waitFor(() => {
+      expect(requestedUrls.some((url) => url.includes("stage=technical"))).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("Nimbus AI")).not.toBeInTheDocument();
+    });
   });
 });

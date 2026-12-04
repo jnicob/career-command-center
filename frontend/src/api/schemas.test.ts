@@ -85,6 +85,7 @@ describe("API boundary Zod schemas", () => {
         },
       ],
       total: 1,
+      unfiltered_total: 1,
       limit: 100,
       next_cursor: null,
       group_counts: {
@@ -93,7 +94,27 @@ describe("API boundary Zod schemas", () => {
         active: 0,
         closed: 0,
       },
+      stage_counts: {
+        saved: 0,
+        preparing: 0,
+        applied: 1,
+        viewed: 0,
+        ghosted: 0,
+        on_hold: 0,
+        recruiter: 0,
+        technical: 0,
+        architecture: 0,
+        final: 0,
+        offer: 0,
+        accepted: 0,
+        rejected: 0,
+        withdrawn: 0,
+        closed: 0,
+      },
       stale_count: 1,
+      reminder_count: 0,
+      available_focuses: ["fullstack"],
+      available_sources: ["sample"],
     });
 
     expect(parsed.total).toBe(1);

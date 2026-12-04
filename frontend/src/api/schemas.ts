@@ -189,6 +189,7 @@ const opportunityListResponseSchema = z
   .object({
     items: z.array(opportunitySummaryWireSchema),
     total: z.number().int().nonnegative(),
+    unfiltered_total: z.number().int().nonnegative(),
     limit: z.number().int().positive(),
     next_cursor: z.string().nullable(),
     group_counts: z.object({
@@ -197,11 +198,16 @@ const opportunityListResponseSchema = z
       active: z.number().int().nonnegative(),
       closed: z.number().int().nonnegative(),
     }),
+    stage_counts: z.record(stageCodeSchema, z.number().int().nonnegative()),
     stale_count: z.number().int().nonnegative(),
+    reminder_count: z.number().int().nonnegative(),
+    available_focuses: z.array(z.string()),
+    available_sources: z.array(z.string()),
   })
   .transform((wire) => ({
     items: wire.items,
     total: wire.total,
+    unfilteredTotal: wire.unfiltered_total,
     limit: wire.limit,
     nextCursor: wire.next_cursor,
     groupCounts: {
@@ -210,7 +216,11 @@ const opportunityListResponseSchema = z
       active: wire.group_counts.active,
       closed: wire.group_counts.closed,
     },
+    stageCounts: wire.stage_counts,
     staleCount: wire.stale_count,
+    reminderCount: wire.reminder_count,
+    availableFocuses: wire.available_focuses,
+    availableSources: wire.available_sources,
   }));
 
 const apiErrorPayloadSchema = z.object({

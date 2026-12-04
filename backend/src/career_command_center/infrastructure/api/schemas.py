@@ -158,18 +158,28 @@ class OpportunitySummaryDTO(BaseModel):
 class OpportunityListResponseDTO(BaseModel):
     items: list[OpportunitySummaryDTO]
     total: int
+    unfiltered_total: int
     limit: int
     next_cursor: str | None
     group_counts: dict[str, int]
+    stage_counts: dict[str, int]
     stale_count: int
+    reminder_count: int
+    available_focuses: list[str]
+    available_sources: list[str]
 
     @classmethod
     def from_result(cls, result: OpportunityListResult) -> OpportunityListResponseDTO:
         return cls(
             items=[OpportunitySummaryDTO.from_view(item) for item in result.items],
             total=result.total,
+            unfiltered_total=result.unfiltered_total,
             limit=result.limit,
             next_cursor=result.next_cursor,
             group_counts={group.value: count for group, count in result.group_counts.items()},
+            stage_counts={stage.value: count for stage, count in result.stage_counts.items()},
             stale_count=result.stale_count,
+            reminder_count=result.reminder_count,
+            available_focuses=list(result.available_focuses),
+            available_sources=list(result.available_sources),
         )

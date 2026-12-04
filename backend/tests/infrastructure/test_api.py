@@ -112,3 +112,22 @@ def test_cors_allows_localhost_and_rejects_external_origins() -> None:
 
     blocked = client.get("/api/stages", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in blocked.headers
+
+
+def test_opportunities_endpoint_supports_stage_counts_and_combinable_filters() -> None:
+    repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
+    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    client = TestClient(app)
+
+    filtered = client.get("/api/opportunities?stage=technical&q=acme")
+    assert filtered.status_code == 200
+    body = filtered.json()
+    assert body["total"] == 1
+    assert body["unfiltered_total"] == 2
+    assert body["stage_counts"]["technical"] == 1
+    assert body["stage_counts"]["on_hold"] == 1
+    assert body["stage_counts"]["saved"] == 0
+    assert body["items"][0]["company"] == "Acme Health Tech"
+    assert "healthcare" in body["available_focuses"]
+    assert "sample" in body["available_sources"]
+
