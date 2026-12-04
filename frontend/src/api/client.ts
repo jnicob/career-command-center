@@ -1,15 +1,20 @@
 import {
+  type ApplicationQAEntry,
   type MarkStaleGhostedResponse,
+  type OpportunityDetail,
   type OpportunityListResponse,
   type OpportunitySummary,
+  type QASearchResponse,
   type ReminderListResponse,
   type StageCatalogResponse,
   type StageCode,
   type StageGroup,
   parseApiErrorPayload,
   parseMarkStaleGhostedResponse,
+  parseOpportunityDetailResponse,
   parseOpportunityListResponse,
   parseOpportunitySummaryResponse,
+  parseQASearchResponse,
   parseReminderListResponse,
   parseStageCatalogResponse,
 } from "./schemas";
@@ -176,4 +181,113 @@ export async function fetchReminders(
 ): Promise<ReminderListResponse> {
   const payload = await fetchJson("/api/reminders", { signal });
   return parseReminderListResponse(payload);
+}
+
+export async function fetchOpportunityDetail(
+  opportunityId: string,
+  signal?: AbortSignal,
+): Promise<OpportunityDetail> {
+  const payload = await fetchJson(
+    `/api/opportunities/${encodeURIComponent(opportunityId)}`,
+    { signal },
+  );
+  return parseOpportunityDetailResponse(payload);
+}
+
+export interface CreateOpportunityPayload {
+  readonly company: string;
+  readonly role: string;
+  readonly stage: StageCode;
+  readonly profileFocus?: string;
+  readonly cvVariant?: string;
+  readonly location?: string;
+  readonly salarySourceText?: string;
+  readonly officialUrl?: string;
+  readonly companyUrl?: string;
+  readonly appliedAt?: string;
+  readonly companySummary?: string;
+  readonly privateNotes?: string;
+  readonly applicationQa?: readonly {
+    question: string;
+    answer: string;
+    tags: readonly string[];
+  }[];
+}
+
+export async function createOpportunity(
+  input: CreateOpportunityPayload,
+): Promise<OpportunityDetail> {
+  const payload = await fetchJson("/api/opportunities", {
+    method: "POST",
+    body: {
+      company: input.company.trim(),
+      role: input.role.trim(),
+      stage: input.stage,
+      profile_focus: input.profileFocus?.trim() ?? "",
+      cv_variant: input.cvVariant?.trim() ?? "",
+      location: input.location?.trim() ?? "",
+      salary_source_text: input.salarySourceText?.trim() || null,
+      official_url: input.officialUrl?.trim() || null,
+      company_url: input.companyUrl?.trim() || null,
+      applied_at: input.appliedAt || null,
+      company_summary: input.companySummary?.trim() || null,
+      private_notes: input.privateNotes?.trim() || null,
+      application_qa: (input.applicationQa ?? []).map((qa) => ({
+        question: qa.question.trim(),
+        answer: qa.answer.trim(),
+        tags: [...qa.tags],
+      })),
+    },
+  });
+  return parseOpportunityDetailResponse(payload);
+}
+
+export interface UpdateOpportunityPayload {
+  readonly opportunityId: string;
+  readonly officialUrl?: string | null;
+  readonly companyUrl?: string | null;
+  readonly companySummary?: string | null;
+  readonly privateNotes?: string | null;
+  readonly profileFocus?: string;
+  readonly cvVariant?: string;
+  readonly location?: string;
+  readonly applicationQa?: readonly ApplicationQAEntry[];
+}
+
+export async function updateOpportunity(
+  input: UpdateOpportunityPayload,
+): Promise<OpportunityDetail> {
+  const body: Record<string, unknown> = {};
+  if (input.officialUrl !== undefined) body.official_url = input.officialUrl;
+  if (input.companyUrl !== undefined) body.company_url = input.companyUrl;
+  if (input.companySummary !== undefined) body.company_summary = input.companySummary;
+  if (input.privateNotes !== undefined) body.private_notes = input.privateNotes;
+  if (input.profileFocus !== undefined) body.profile_focus = input.profileFocus;
+  if (input.cvVariant !== undefined) body.cv_variant = input.cvVariant;
+  if (input.location !== undefined) body.location = input.location;
+  if (input.applicationQa !== undefined) {
+    body.application_qa = input.applicationQa.map((qa) => ({
+      question: qa.question,
+      answer: qa.answer,
+      tags: [...qa.tags],
+      asked_at: qa.askedAt,
+    }));
+  }
+  const payload = await fetchJson(
+    `/api/opportunities/${encodeURIComponent(input.opportunityId)}`,
+    { method: "PATCH", body },
+  );
+  return parseOpportunityDetailResponse(payload);
+}
+
+export async function fetchQABank(
+  params: { q?: string; tag?: string; company?: string; signal?: AbortSignal } = {},
+): Promise<QASearchResponse> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) search.set("q", params.q.trim());
+  if (params.tag?.trim()) search.set("tag", params.tag.trim());
+  if (params.company?.trim()) search.set("company", params.company.trim());
+  const suffix = search.toString() ? `?${search.toString()}` : "";
+  const payload = await fetchJson(`/api/qa${suffix}`, { signal: params.signal });
+  return parseQASearchResponse(payload);
 }

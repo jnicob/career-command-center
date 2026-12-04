@@ -210,4 +210,63 @@ def test_stage_transition_mark_ghosted_and_reminders_endpoints() -> None:
     assert ghost_res.json() == {"updated_ids": ["opp-ghost"], "updated_count": 1}
 
 
+def test_create_detail_update_and_qa_search_endpoints() -> None:
+    repo = InMemoryOfferRepository()
+    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    client = TestClient(app)
+
+    create_res = client.post(
+        "/api/opportunities",
+        json={
+            "company": "Nordic Bio",
+            "role": "Staff Full-Stack Engineer",
+            "stage": "applied",
+            "profile_focus": "fullstack",
+            "official_url": "https://example.com/nordic",
+            "application_qa": [
+                {
+                    "question": "What is your daily rate?",
+                    "answer": "450 EUR/day",
+                    "tags": ["rate", "freelance"],
+                }
+            ],
+        },
+    )
+    assert create_res.status_code == 201
+    created_id = create_res.json()["id"]
+
+    dup_res = client.post(
+        "/api/opportunities",
+        json={
+            "company": "Nordic Bio",
+            "role": "Staff Full-Stack Engineer",
+            "stage": "applied",
+        },
+    )
+    assert dup_res.status_code == 409
+    assert dup_res.json()["error"]["code"] == "duplicate_opportunity"
+
+    detail_res = client.get(f"/api/opportunities/{created_id}")
+    assert detail_res.status_code == 200
+    assert len(detail_res.json()["application_qa"]) == 1
+    assert len(detail_res.json()["history"]) == 1
+
+    patch_res = client.patch(
+        f"/api/opportunities/{created_id}",
+        json={
+            "private_notes": "Ask about architecture roadmap",
+            "company_url": "https://example.com/nordic-co",
+        },
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["private_notes"] == "Ask about architecture roadmap"
+    assert patch_res.json()["company_url"] == "https://example.com/nordic-co"
+
+    qa_res = client.get("/api/qa?q=450")
+    assert qa_res.status_code == 200
+    assert qa_res.json()["total"] == 1
+    assert qa_res.json()["items"][0]["company"] == "Nordic Bio"
+
+
+
 

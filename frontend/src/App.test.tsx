@@ -377,4 +377,103 @@ describe("Career Command Center tracer slice UI", () => {
     expect(patchBodies[0]?.to_stage).toBe("final");
     expect(patchBodies[0]?.comment).toBe("Great technical round");
   });
+
+  it("opens detail drawer, creates a new opportunity, and searches global Q&A bank", async () => {
+    const user = userEvent.setup();
+    const postBodies: Record<string, unknown>[] = [];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.endsWith("/api/reminders")) {
+        return new Response(
+          JSON.stringify({ items: [], overdue_count: 0, total: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/opportunities/opp-1")) {
+        return new Response(
+          JSON.stringify({
+            ...OPPORTUNITIES_WIRE.items[0],
+            contacts: [{ name: "Alex", role: "Recruiter", email: "a@example.com", channel: "email" }],
+            application_qa: [
+              { question: "Target salary?", answer: "55k EUR", tags: ["salary"], asked_at: "2026-12-01" },
+            ],
+            history: [
+              { at: "2026-12-01T09:00:00Z", from_stage: null, to_stage: "technical", event: "Applied", comment: null, source: "sample" },
+            ],
+            rejection_reason: null,
+            learnings: null,
+            private_notes: "Review FHIR",
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.endsWith("/api/opportunities") && init?.method === "POST") {
+        postBodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+        return new Response(
+          JSON.stringify({
+            ...OPPORTUNITIES_WIRE.items[0],
+            id: "opp-new",
+            company: "Solaris Tech",
+            role: "Staff Engineer",
+            contacts: [],
+            application_qa: [],
+            history: [],
+            rejection_reason: null,
+            learnings: null,
+            private_notes: null,
+          }),
+          { status: 201 },
+        );
+      }
+      if (url.includes("/api/qa")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                opportunity_id: "opp-1",
+                company: "Acme Health Tech",
+                role: "Senior Engineer",
+                stage: "technical",
+                question: "Target salary?",
+                answer: "55k EUR",
+                tags: ["salary"],
+                asked_at: "2026-12-01",
+              },
+            ],
+            total: 1,
+            available_tags: ["salary"],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+
+    // Open detail drawer by clicking company button
+    await user.click(screen.getByRole("button", { name: "Acme Health Tech" }));
+    expect(await screen.findByText("Target salary?")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+
+    // Open Quick Entry modal and create an opportunity
+    await user.click(screen.getByRole("button", { name: /new opportunity/i }));
+    await user.type(screen.getByLabelText(/company \*/i), "Solaris Tech");
+    await user.type(screen.getByLabelText(/role \*/i), "Staff Engineer");
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+    await waitFor(() => {
+      expect(postBodies.length).toBe(1);
+    });
+    expect(postBodies[0]?.company).toBe("Solaris Tech");
+
+    // Switch to Q&A Bank tab
+    await user.click(screen.getByRole("button", { name: /q&a bank/i }));
+    expect(await screen.findByText("Searchable Application Q&A Bank")).toBeInTheDocument();
+    expect(await screen.findByText("55k EUR")).toBeInTheDocument();
+  });
 });

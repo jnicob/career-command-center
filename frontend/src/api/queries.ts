@@ -4,6 +4,8 @@ import {
   type SortDirection,
   type SortField,
   fetchOpportunities,
+  fetchOpportunityDetail,
+  fetchQABank,
   fetchReminders,
   fetchStageCatalog,
 } from "./client";
@@ -43,10 +45,37 @@ export const reminderKeys = {
   all: ["reminders"] as const,
 };
 
+export const qaKeys = {
+  all: ["qa"] as const,
+  search: (params: { q: string; tag: string; company: string }) =>
+    [...qaKeys.all, "search", params] as const,
+};
+
 export function remindersQueryOptions() {
   return queryOptions({
     queryKey: reminderKeys.all,
     queryFn: ({ signal }) => fetchReminders(signal),
+    staleTime: 30_000,
+  });
+}
+
+export function opportunityDetailQueryOptions(opportunityId: string) {
+  return queryOptions({
+    queryKey: opportunityKeys.detail(opportunityId),
+    queryFn: ({ signal }) => fetchOpportunityDetail(opportunityId, signal),
+    staleTime: 30_000,
+  });
+}
+
+export function qaBankQueryOptions(params: { q?: string; tag?: string; company?: string } = {}) {
+  const normalized = {
+    q: (params.q ?? "").trim(),
+    tag: (params.tag ?? "").trim(),
+    company: (params.company ?? "").trim(),
+  };
+  return queryOptions({
+    queryKey: qaKeys.search(normalized),
+    queryFn: ({ signal }) => fetchQABank({ ...normalized, signal }),
     staleTime: 30_000,
   });
 }

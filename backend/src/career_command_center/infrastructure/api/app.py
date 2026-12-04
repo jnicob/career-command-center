@@ -11,15 +11,22 @@ from fastapi.responses import JSONResponse
 from career_command_center.application.ports import OfferRepository
 from career_command_center.application.use_cases import (
     DEFAULT_PAGE_LIMIT,
+    UNSET,
+    CreateOpportunityCommand,
+    CreateOpportunityUseCase,
+    GetOpportunityUseCase,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
     ListRemindersUseCase,
     MarkStaleAsGhostedUseCase,
     OpportunityFilters,
+    SearchApplicationQAUseCase,
     SortDirection,
     SortField,
     TransitionStageCommand,
     TransitionStageUseCase,
+    UpdateOpportunityCommand,
+    UpdateOpportunityUseCase,
 )
 from career_command_center.domain.errors import (
     DomainError,
@@ -30,17 +37,22 @@ from career_command_center.domain.errors import (
     StorageIOError,
     TrackerNotFoundError,
 )
+from career_command_center.domain.opportunity import ApplicationQA, Contact
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
+    ApplicationQASearchResponseDTO,
+    CreateOpportunityRequestDTO,
     HealthResponseDTO,
     MarkStaleGhostedRequestDTO,
     MarkStaleGhostedResponseDTO,
+    OpportunityDetailDTO,
     OpportunityListResponseDTO,
     OpportunitySummaryDTO,
     ReminderListResponseDTO,
     StageCatalogResponseDTO,
     StageDefinitionDTO,
     StageTransitionRequestDTO,
+    UpdateOpportunityRequestDTO,
 )
 from career_command_center.infrastructure.config import Settings, load_settings
 from career_command_center.infrastructure.repositories.yaml_repo import YamlOfferRepository
@@ -86,6 +98,22 @@ def create_app(
         repo=resolved_repo,
         today_provider=today_provider,
     )
+    get_opportunity_uc = GetOpportunityUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    create_opportunity_uc = CreateOpportunityUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    update_opportunity_uc = UpdateOpportunityUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    search_qa_uc = SearchApplicationQAUseCase(repo=resolved_repo)
 
     app = FastAPI(
         title="Career Command Center API",
@@ -227,5 +255,123 @@ def create_app(
     @app.get("/api/reminders", response_model=ReminderListResponseDTO)
     def get_reminders() -> ReminderListResponseDTO:
         return ReminderListResponseDTO.from_result(list_reminders_uc.execute())
+
+    @app.post(
+        "/api/opportunities",
+        status_code=201,
+        response_model=OpportunityDetailDTO,
+    )
+    def create_opportunity(
+        payload: CreateOpportunityRequestDTO,
+    ) -> OpportunityDetailDTO:
+        view = create_opportunity_uc.execute(
+            CreateOpportunityCommand(
+                company=payload.company,
+                role=payload.role,
+                stage=payload.stage,
+                profile_focus=payload.profile_focus,
+                cv_variant=payload.cv_variant,
+                location=payload.location,
+                work_mode=payload.work_mode,
+                employment_type=payload.employment_type,
+                language=tuple(payload.language),
+                salary_source_text=payload.salary_source_text,
+                official_url=payload.official_url,
+                company_url=payload.company_url,
+                source=payload.source,
+                applied_at=payload.applied_at,
+                company_summary=payload.company_summary,
+                next_action=payload.next_action,
+                next_action_due=payload.next_action_due,
+                private_notes=payload.private_notes,
+                application_qa=tuple(
+                    ApplicationQA(
+                        question=qa.question.strip(),
+                        answer=qa.answer.strip(),
+                        tags=tuple(t.strip() for t in qa.tags if t.strip()),
+                        asked_at=qa.asked_at,
+                    )
+                    for qa in payload.application_qa
+                ),
+            )
+        )
+        return OpportunityDetailDTO.from_detail_view(view)
+
+    @app.get(
+        "/api/opportunities/{opportunity_id}",
+        response_model=OpportunityDetailDTO,
+    )
+    def get_opportunity(opportunity_id: str) -> OpportunityDetailDTO:
+        return OpportunityDetailDTO.from_detail_view(
+            get_opportunity_uc.execute(opportunity_id)
+        )
+
+    @app.patch(
+        "/api/opportunities/{opportunity_id}",
+        response_model=OpportunityDetailDTO,
+    )
+    def update_opportunity(
+        opportunity_id: str,
+        payload: UpdateOpportunityRequestDTO,
+    ) -> OpportunityDetailDTO:
+        fields = payload.model_fields_set
+        view = update_opportunity_uc.execute(
+            UpdateOpportunityCommand(
+                opportunity_id=opportunity_id,
+                official_url=payload.official_url if "official_url" in fields else UNSET,
+                company_url=payload.company_url if "company_url" in fields else UNSET,
+                company_summary=payload.company_summary if "company_summary" in fields else UNSET,
+                private_notes=payload.private_notes if "private_notes" in fields else UNSET,
+                profile_focus=(
+                    payload.profile_focus
+                    if ("profile_focus" in fields and payload.profile_focus is not None)
+                    else UNSET
+                ),
+                cv_variant=(
+                    payload.cv_variant
+                    if ("cv_variant" in fields and payload.cv_variant is not None)
+                    else UNSET
+                ),
+                location=(
+                    payload.location
+                    if ("location" in fields and payload.location is not None)
+                    else UNSET
+                ),
+                next_action=payload.next_action if "next_action" in fields else UNSET,
+                next_action_due=payload.next_action_due if "next_action_due" in fields else UNSET,
+                contacts=(
+                    tuple(
+                        Contact(name=c.name, role=c.role, email=c.email, channel=c.channel)
+                        for c in payload.contacts
+                    )
+                    if payload.contacts is not None
+                    else UNSET
+                ),
+                application_qa=(
+                    tuple(
+                        ApplicationQA(
+                            question=qa.question.strip(),
+                            answer=qa.answer.strip(),
+                            tags=tuple(t.strip() for t in qa.tags if t.strip()),
+                            asked_at=qa.asked_at,
+                        )
+                        for qa in payload.application_qa
+                    )
+                    if payload.application_qa is not None
+                    else UNSET
+                ),
+            )
+        )
+        return OpportunityDetailDTO.from_detail_view(view)
+
+    @app.get("/api/qa", response_model=ApplicationQASearchResponseDTO)
+    def search_qa(
+        q: str | None = Query(default=None),
+        tag: str | None = Query(default=None),
+        company: str | None = Query(default=None),
+    ) -> ApplicationQASearchResponseDTO:
+        return ApplicationQASearchResponseDTO.from_result(
+            search_qa_uc.execute(q=q, tag=tag, company=company)
+        )
 
     return app

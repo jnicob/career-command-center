@@ -265,6 +265,149 @@ const markStaleGhostedResponseSchema = z
     updatedCount: wire.updated_count,
   }));
 
+const contactWireSchema = z.object({
+  name: z.string(),
+  role: z.string().nullable(),
+  email: z.string().nullable(),
+  channel: z.string().nullable(),
+});
+
+const applicationQAWireSchema = z
+  .object({
+    question: z.string(),
+    answer: z.string(),
+    tags: z.array(z.string()),
+    asked_at: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    question: wire.question,
+    answer: wire.answer,
+    tags: wire.tags,
+    askedAt: wire.asked_at,
+  }));
+
+const historyEntryWireSchema = z
+  .object({
+    at: z.string(),
+    from_stage: stageCodeSchema.nullable(),
+    to_stage: stageCodeSchema,
+    event: z.string(),
+    comment: z.string().nullable(),
+    source: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    at: wire.at,
+    fromStage: wire.from_stage,
+    toStage: wire.to_stage,
+    event: wire.event,
+    comment: wire.comment,
+    source: wire.source,
+  }));
+
+const opportunityDetailWireSchema = z
+  .object({
+    id: z.string().min(1),
+    dedupe_key: z.string().min(1),
+    company: z.string().min(1),
+    role: z.string().min(1),
+    stage: stageCodeSchema,
+    stage_group: stageGroupSchema,
+    profile_focus: z.string(),
+    cv_variant: z.string(),
+    location: z.string(),
+    work_mode: z.string(),
+    employment_type: z.string(),
+    language: z.array(z.string()),
+    salary: salaryWireSchema.nullable(),
+    official_url: z.string().nullable(),
+    source_urls: z.array(z.string()).default([]),
+    company_url: z.string().nullable(),
+    source: z.string(),
+    applied_at: z.string().nullable(),
+    last_activity_at: z.string().min(1),
+    score: scoreWireSchema.nullable(),
+    company_summary: z.string().nullable(),
+    next_action: z.string().nullable(),
+    next_action_due: z.string().nullable(),
+    is_stale: z.boolean(),
+    days_since_activity: z.number().int().nonnegative(),
+    qa_count: z.number().int().nonnegative(),
+    contacts: z.array(contactWireSchema),
+    application_qa: z.array(applicationQAWireSchema),
+    history: z.array(historyEntryWireSchema),
+    rejection_reason: z.string().nullable(),
+    learnings: z.string().nullable(),
+    private_notes: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    id: wire.id,
+    dedupeKey: wire.dedupe_key,
+    company: wire.company,
+    role: wire.role,
+    stage: wire.stage,
+    stageGroup: wire.stage_group,
+    profileFocus: wire.profile_focus,
+    cvVariant: wire.cv_variant,
+    location: wire.location,
+    workMode: wire.work_mode,
+    employmentType: wire.employment_type,
+    language: wire.language,
+    salary: wire.salary,
+    officialUrl: wire.official_url,
+    sourceUrls: wire.source_urls,
+    companyUrl: wire.company_url,
+    source: wire.source,
+    appliedAt: wire.applied_at,
+    lastActivityAt: wire.last_activity_at,
+    score: wire.score,
+    companySummary: wire.company_summary,
+    nextAction: wire.next_action,
+    nextActionDue: wire.next_action_due,
+    isStale: wire.is_stale,
+    daysSinceActivity: wire.days_since_activity,
+    qaCount: wire.qa_count,
+    contacts: wire.contacts,
+    applicationQa: wire.application_qa,
+    history: wire.history,
+    rejectionReason: wire.rejection_reason,
+    learnings: wire.learnings,
+    privateNotes: wire.private_notes,
+  }));
+
+const qaSearchItemWireSchema = z
+  .object({
+    opportunity_id: z.string(),
+    company: z.string(),
+    role: z.string(),
+    stage: stageCodeSchema,
+    question: z.string(),
+    answer: z.string(),
+    tags: z.array(z.string()),
+    asked_at: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    opportunityId: wire.opportunity_id,
+    company: wire.company,
+    role: wire.role,
+    stage: wire.stage,
+    question: wire.question,
+    answer: wire.answer,
+    tags: wire.tags,
+    askedAt: wire.asked_at,
+  }));
+
+const qaSearchResponseSchema = z
+  .object({
+    items: z.array(qaSearchItemWireSchema),
+    total: z.number().int().nonnegative(),
+    available_tags: z.array(z.string()),
+  })
+  .transform((wire) => ({
+    items: wire.items,
+    total: wire.total,
+    availableTags: wire.available_tags,
+  }));
+
 const apiErrorPayloadSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -283,7 +426,10 @@ const apiErrorPayloadSchema = z.object({
 export type StageCatalogResponse = z.output<typeof stageCatalogResponseSchema>;
 export type StageDefinition = StageCatalogResponse["stages"][number];
 export type OpportunitySummary = z.output<typeof opportunitySummaryWireSchema>;
+export type OpportunityDetail = z.output<typeof opportunityDetailWireSchema>;
+export type ApplicationQAEntry = z.output<typeof applicationQAWireSchema>;
 export type OpportunityListResponse = z.output<typeof opportunityListResponseSchema>;
+export type QASearchResponse = z.output<typeof qaSearchResponseSchema>;
 export type ReminderItem = z.output<typeof reminderItemWireSchema>;
 export type ReminderListResponse = z.output<typeof reminderListResponseSchema>;
 export type MarkStaleGhostedResponse = z.output<typeof markStaleGhostedResponseSchema>;
@@ -361,6 +507,28 @@ export function parseMarkStaleGhostedResponse(payload: unknown): MarkStaleGhoste
       (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
     );
     throw new ApiValidationError("Invalid ghosted update response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseOpportunityDetailResponse(payload: unknown): OpportunityDetail {
+  const result = opportunityDetailWireSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid opportunity detail response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseQASearchResponse(payload: unknown): QASearchResponse {
+  const result = qaSearchResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid Q&A search response from API.", issues);
   }
   return result.data;
 }

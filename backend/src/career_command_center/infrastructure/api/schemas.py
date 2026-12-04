@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from career_command_center.application.use_cases import (
+    ApplicationQASearchItem,
+    ApplicationQASearchResult,
     OpportunityListResult,
     OpportunityView,
     ReminderItem,
@@ -244,4 +246,145 @@ class ReminderListResponseDTO(BaseModel):
             items=[ReminderItemDTO.from_item(item) for item in result.items],
             overdue_count=result.overdue_count,
             total=result.total,
+        )
+
+
+class ContactDTO(BaseModel):
+    name: str
+    role: str | None = None
+    email: str | None = None
+    channel: str | None = None
+
+
+class ApplicationQADTO(BaseModel):
+    question: str = Field(min_length=1)
+    answer: str = Field(min_length=1)
+    tags: list[str] = Field(default_factory=list)
+    asked_at: str | None = None
+
+
+class HistoryEntryDTO(BaseModel):
+    at: str
+    from_stage: Stage | None
+    to_stage: Stage
+    event: str
+    comment: str | None
+    source: str | None
+
+
+class OpportunityDetailDTO(OpportunitySummaryDTO):
+    contacts: list[ContactDTO]
+    application_qa: list[ApplicationQADTO]
+    history: list[HistoryEntryDTO]
+    rejection_reason: str | None
+    learnings: str | None
+    private_notes: str | None
+
+    @classmethod
+    def from_detail_view(cls, view: OpportunityView) -> OpportunityDetailDTO:
+        base = OpportunitySummaryDTO.from_view(view)
+        opp = view.opportunity
+        return cls(
+            **base.model_dump(),
+            contacts=[
+                ContactDTO(name=c.name, role=c.role, email=c.email, channel=c.channel)
+                for c in opp.contacts
+            ],
+            application_qa=[
+                ApplicationQADTO(
+                    question=qa.question,
+                    answer=qa.answer,
+                    tags=list(qa.tags),
+                    asked_at=qa.asked_at,
+                )
+                for qa in opp.application_qa
+            ],
+            history=[
+                HistoryEntryDTO(
+                    at=h.at,
+                    from_stage=h.from_stage,
+                    to_stage=h.to_stage,
+                    event=h.event,
+                    comment=h.comment,
+                    source=h.source,
+                )
+                for h in opp.history
+            ],
+            rejection_reason=opp.rejection_reason,
+            learnings=opp.learnings,
+            private_notes=opp.private_notes,
+        )
+
+
+class CreateOpportunityRequestDTO(BaseModel):
+    company: str = Field(min_length=1)
+    role: str = Field(min_length=1)
+    stage: Stage = Stage.APPLIED
+    profile_focus: str = ""
+    cv_variant: str = ""
+    location: str = ""
+    work_mode: str = "remote"
+    employment_type: str = "permanent"
+    language: list[str] = Field(default_factory=lambda: ["en"])
+    salary_source_text: str | None = None
+    official_url: str | None = None
+    company_url: str | None = None
+    source: str = "manual"
+    applied_at: date | None = None
+    company_summary: str | None = None
+    next_action: str | None = None
+    next_action_due: date | None = None
+    private_notes: str | None = None
+    application_qa: list[ApplicationQADTO] = Field(default_factory=list)
+
+
+class UpdateOpportunityRequestDTO(BaseModel):
+    official_url: str | None = None
+    company_url: str | None = None
+    company_summary: str | None = None
+    private_notes: str | None = None
+    profile_focus: str | None = None
+    cv_variant: str | None = None
+    location: str | None = None
+    next_action: str | None = None
+    next_action_due: date | None = None
+    contacts: list[ContactDTO] | None = None
+    application_qa: list[ApplicationQADTO] | None = None
+
+
+class ApplicationQASearchItemDTO(BaseModel):
+    opportunity_id: str
+    company: str
+    role: str
+    stage: Stage
+    question: str
+    answer: str
+    tags: list[str]
+    asked_at: str | None
+
+    @classmethod
+    def from_item(cls, item: ApplicationQASearchItem) -> ApplicationQASearchItemDTO:
+        return cls(
+            opportunity_id=item.opportunity_id,
+            company=item.company,
+            role=item.role,
+            stage=item.stage,
+            question=item.question,
+            answer=item.answer,
+            tags=list(item.tags),
+            asked_at=item.asked_at,
+        )
+
+
+class ApplicationQASearchResponseDTO(BaseModel):
+    items: list[ApplicationQASearchItemDTO]
+    total: int
+    available_tags: list[str]
+
+    @classmethod
+    def from_result(cls, result: ApplicationQASearchResult) -> ApplicationQASearchResponseDTO:
+        return cls(
+            items=[ApplicationQASearchItemDTO.from_item(i) for i in result.items],
+            total=result.total,
+            available_tags=list(result.available_tags),
         )

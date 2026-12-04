@@ -5,21 +5,28 @@ from datetime import date
 import pytest
 
 from career_command_center.application.use_cases import (
+    CreateOpportunityCommand,
+    CreateOpportunityUseCase,
+    GetOpportunityUseCase,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
     ListRemindersUseCase,
     MarkStaleAsGhostedUseCase,
     OpportunityFilters,
+    SearchApplicationQAUseCase,
     SortDirection,
     SortField,
     TransitionStageCommand,
     TransitionStageUseCase,
+    UpdateOpportunityCommand,
+    UpdateOpportunityUseCase,
 )
 from career_command_center.domain.errors import (
+    DuplicateOpportunityError,
     InvalidPaginationError,
     OpportunityNotFoundError,
 )
-from career_command_center.domain.opportunity import Score
+from career_command_center.domain.opportunity import ApplicationQA, Score
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.repositories.in_memory import InMemoryOfferRepository
 from tests.factories import make_opportunity
@@ -318,6 +325,80 @@ def test_list_reminders_orders_overdue_first_then_upcoming() -> None:
     assert res.overdue_count == 1
     assert res.items[0].is_overdue is True
     assert res.items[1].is_overdue is False
+
+
+def test_create_get_update_opportunity_and_search_qa_bank() -> None:
+    repo = InMemoryOfferRepository()
+    today_fn = lambda: date(2026, 12, 4)
+
+    create_uc = CreateOpportunityUseCase(repo=repo, today_provider=today_fn)
+    created = create_uc.execute(
+        CreateOpportunityCommand(
+            company="Helios Health",
+            role="Senior Integration Engineer",
+            stage=Stage.APPLIED,
+            profile_focus="healthcare",
+            cv_variant="healthcare",
+            location="Remote (EU)",
+            official_url="https://example.com/helios",
+            salary_source_text="55k-65k EUR",
+            private_notes="Strong FHIR team",
+            application_qa=(
+                ApplicationQA(
+                    question="Target gross salary?",
+                    answer="55k-65k EUR",
+                    tags=("salary", "compensation"),
+                    asked_at="2026-12-04",
+                ),
+            ),
+        )
+    )
+    assert created.opportunity.company == "Helios Health"
+    assert len(created.opportunity.history) == 1
+    assert created.opportunity.history[0].source == "manual"
+
+    # Duplicate dedupe_key rejected with 409 domain error
+    with pytest.raises(DuplicateOpportunityError):
+        create_uc.execute(
+            CreateOpportunityCommand(
+                company="Helios Health",
+                role="Senior Integration Engineer",
+                stage=Stage.APPLIED,
+            )
+        )
+
+    get_uc = GetOpportunityUseCase(repo=repo, today_provider=today_fn)
+    fetched = get_uc.execute(created.opportunity.id)
+    assert fetched.opportunity.id == created.opportunity.id
+
+    update_uc = UpdateOpportunityUseCase(repo=repo, today_provider=today_fn)
+    updated = update_uc.execute(
+        UpdateOpportunityCommand(
+            opportunity_id=created.opportunity.id,
+            company_url="https://example.com/helios-home",
+            private_notes="Updated call prep notes",
+            application_qa=(
+                *created.opportunity.application_qa,
+                ApplicationQA(
+                    question="Notice period?",
+                    answer="2 weeks",
+                    tags=("availability",),
+                    asked_at="2026-12-04",
+                ),
+            ),
+        )
+    )
+    assert updated.opportunity.company_url == "https://example.com/helios-home"
+    assert updated.opportunity.private_notes == "Updated call prep notes"
+    assert len(updated.opportunity.application_qa) == 2
+
+    qa_uc = SearchApplicationQAUseCase(repo=repo)
+    qa_res = qa_uc.execute(q="salary", tag="salary")
+    assert qa_res.total == 1
+    assert qa_res.items[0].company == "Helios Health"
+    assert "availability" in qa_res.available_tags
+    assert "salary" in qa_res.available_tags
+
 
 
 

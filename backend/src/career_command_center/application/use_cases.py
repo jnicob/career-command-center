@@ -1,16 +1,25 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import Enum
+import re
 
 from career_command_center.application.ports import OfferRepository
 from career_command_center.domain.errors import (
+    DuplicateOpportunityError,
     InvalidPaginationError,
     OpportunityNotFoundError,
 )
-from career_command_center.domain.opportunity import DEFAULT_STALE_DAYS, Opportunity
+from career_command_center.domain.opportunity import (
+    DEFAULT_STALE_DAYS,
+    ApplicationQA,
+    Contact,
+    HistoryEntry,
+    Opportunity,
+    Salary,
+)
 from career_command_center.domain.stages import (
     STAGE_CATALOG,
     Stage,
@@ -423,4 +432,330 @@ class ListRemindersUseCase:
             items=tuple(items),
             overdue_count=overdue_count,
             total=len(items),
+        )
+
+
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    return slug or "item"
+
+
+class GetOpportunityUseCase:
+    def __init__(
+        self,
+        repo: OfferRepository,
+        today_provider: Callable[[], date] = date.today,
+        stale_after_days: int = DEFAULT_STALE_DAYS,
+    ) -> None:
+        self._repo = repo
+        self._today_provider = today_provider
+        self._stale_after_days = stale_after_days
+
+    def execute(self, opportunity_id: str) -> OpportunityView:
+        today = self._today_provider()
+        for opp in self._repo.list_all():
+            if opp.id == opportunity_id:
+                return OpportunityView(
+                    opportunity=opp,
+                    is_stale=opp.is_stale(today, stale_after_days=self._stale_after_days),
+                    days_since_activity=opp.days_since_activity(today),
+                )
+        raise OpportunityNotFoundError(opportunity_id)
+
+
+@dataclass(frozen=True, slots=True)
+class CreateOpportunityCommand:
+    company: str
+    role: str
+    stage: Stage = Stage.APPLIED
+    profile_focus: str = ""
+    cv_variant: str = ""
+    location: str = ""
+    work_mode: str = "remote"
+    employment_type: str = "permanent"
+    language: tuple[str, ...] = ("en",)
+    salary_source_text: str | None = None
+    official_url: str | None = None
+    company_url: str | None = None
+    source: str = "manual"
+    applied_at: date | None = None
+    company_summary: str | None = None
+    next_action: str | None = None
+    next_action_due: date | None = None
+    private_notes: str | None = None
+    application_qa: tuple[ApplicationQA, ...] = ()
+
+
+class CreateOpportunityUseCase:
+    def __init__(
+        self,
+        repo: OfferRepository,
+        today_provider: Callable[[], date] = date.today,
+        stale_after_days: int = DEFAULT_STALE_DAYS,
+    ) -> None:
+        self._repo = repo
+        self._today_provider = today_provider
+        self._stale_after_days = stale_after_days
+
+    def execute(self, command: CreateOpportunityCommand) -> OpportunityView:
+        today = self._today_provider()
+        now_iso = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        ref_date = command.applied_at or today
+        company_slug = _slugify(command.company)
+        role_slug = _slugify(command.role)
+        dedupe_key = f"{company_slug}::{role_slug}::{ref_date.isoformat()}"
+        base_id = f"{ref_date.isoformat()}-{company_slug}-{role_slug}"
+
+        salary = (
+            Salary(source_text=command.salary_source_text.strip())
+            if command.salary_source_text and command.salary_source_text.strip()
+            else None
+        )
+        source_urls = (command.official_url.strip(),) if command.official_url and command.official_url.strip() else ()
+
+        def _apply(
+            opportunities: list[Opportunity],
+        ) -> tuple[list[Opportunity], Opportunity]:
+            existing_ids = {opp.id for opp in opportunities}
+            for opp in opportunities:
+                if opp.dedupe_key == dedupe_key:
+                    raise DuplicateOpportunityError(dedupe_key)
+
+            candidate_id = base_id
+            suffix = 2
+            while candidate_id in existing_ids:
+                candidate_id = f"{base_id}-{suffix}"
+                suffix += 1
+
+            created = Opportunity(
+                id=candidate_id,
+                dedupe_key=dedupe_key,
+                company=command.company.strip(),
+                role=command.role.strip(),
+                stage=command.stage,
+                profile_focus=command.profile_focus.strip(),
+                cv_variant=command.cv_variant.strip(),
+                location=command.location.strip(),
+                work_mode=command.work_mode.strip(),
+                employment_type=command.employment_type.strip(),
+                language=command.language,
+                salary=salary,
+                official_url=command.official_url.strip() if command.official_url and command.official_url.strip() else None,
+                source_urls=source_urls,
+                company_url=command.company_url.strip() if command.company_url and command.company_url.strip() else None,
+                source=command.source.strip() or "manual",
+                applied_at=command.applied_at or (today if command.stage != Stage.SAVED else None),
+                last_activity_at=today,
+                company_summary=command.company_summary.strip() if command.company_summary and command.company_summary.strip() else None,
+                application_qa=command.application_qa,
+                next_action=command.next_action.strip() if command.next_action and command.next_action.strip() else None,
+                next_action_due=command.next_action_due,
+                history=(
+                    HistoryEntry(
+                        at=now_iso,
+                        from_stage=None,
+                        to_stage=command.stage,
+                        event="Opportunity created",
+                        comment=None,
+                        source="manual",
+                    ),
+                ),
+                private_notes=command.private_notes.strip() if command.private_notes and command.private_notes.strip() else None,
+            )
+            return [created, *opportunities], created
+
+        created_opp = self._repo.mutate(_apply)
+        return OpportunityView(
+            opportunity=created_opp,
+            is_stale=created_opp.is_stale(today, stale_after_days=self._stale_after_days),
+            days_since_activity=created_opp.days_since_activity(today),
+        )
+
+
+class _UnsetType:
+    pass
+
+
+UNSET = _UnsetType()
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateOpportunityCommand:
+    opportunity_id: str
+    official_url: str | None | _UnsetType = UNSET
+    company_url: str | None | _UnsetType = UNSET
+    company_summary: str | None | _UnsetType = UNSET
+    private_notes: str | None | _UnsetType = UNSET
+    profile_focus: str | _UnsetType = UNSET
+    cv_variant: str | _UnsetType = UNSET
+    location: str | _UnsetType = UNSET
+    next_action: str | None | _UnsetType = UNSET
+    next_action_due: date | None | _UnsetType = UNSET
+    contacts: tuple[Contact, ...] | _UnsetType = UNSET
+    application_qa: tuple[ApplicationQA, ...] | _UnsetType = UNSET
+
+
+def _resolve_opt_str(value: str | None | _UnsetType, current: str | None) -> str | None:
+    if isinstance(value, _UnsetType):
+        return current
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+class UpdateOpportunityUseCase:
+    def __init__(
+        self,
+        repo: OfferRepository,
+        today_provider: Callable[[], date] = date.today,
+        stale_after_days: int = DEFAULT_STALE_DAYS,
+    ) -> None:
+        self._repo = repo
+        self._today_provider = today_provider
+        self._stale_after_days = stale_after_days
+
+    def execute(self, command: UpdateOpportunityCommand) -> OpportunityView:
+        today = self._today_provider()
+
+        def _apply(
+            opportunities: list[Opportunity],
+        ) -> tuple[list[Opportunity], Opportunity]:
+            updated_list: list[Opportunity] = []
+            target: Opportunity | None = None
+            for opp in opportunities:
+                if opp.id == command.opportunity_id:
+                    new_official = _resolve_opt_str(command.official_url, opp.official_url)
+                    new_company = _resolve_opt_str(command.company_url, opp.company_url)
+                    new_summary = _resolve_opt_str(command.company_summary, opp.company_summary)
+                    new_notes = _resolve_opt_str(command.private_notes, opp.private_notes)
+                    new_next_action = _resolve_opt_str(command.next_action, opp.next_action)
+                    source_urls = opp.source_urls
+                    if new_official and new_official not in source_urls:
+                        source_urls = (new_official, *source_urls)
+
+                    target = replace(
+                        opp,
+                        official_url=new_official,
+                        source_urls=source_urls,
+                        company_url=new_company,
+                        company_summary=new_summary,
+                        private_notes=new_notes,
+                        profile_focus=(
+                            opp.profile_focus
+                            if isinstance(command.profile_focus, _UnsetType)
+                            else command.profile_focus.strip()
+                        ),
+                        cv_variant=(
+                            opp.cv_variant
+                            if isinstance(command.cv_variant, _UnsetType)
+                            else command.cv_variant.strip()
+                        ),
+                        location=(
+                            opp.location
+                            if isinstance(command.location, _UnsetType)
+                            else command.location.strip()
+                        ),
+                        next_action=new_next_action,
+                        next_action_due=(
+                            opp.next_action_due
+                            if isinstance(command.next_action_due, _UnsetType)
+                            else command.next_action_due
+                        ),
+                        contacts=(
+                            opp.contacts
+                            if isinstance(command.contacts, _UnsetType)
+                            else command.contacts
+                        ),
+                        application_qa=(
+                            opp.application_qa
+                            if isinstance(command.application_qa, _UnsetType)
+                            else command.application_qa
+                        ),
+                    )
+                    updated_list.append(target)
+                else:
+                    updated_list.append(opp)
+            if target is None:
+                raise OpportunityNotFoundError(command.opportunity_id)
+            return updated_list, target
+
+        updated_opp = self._repo.mutate(_apply)
+        return OpportunityView(
+            opportunity=updated_opp,
+            is_stale=updated_opp.is_stale(today, stale_after_days=self._stale_after_days),
+            days_since_activity=updated_opp.days_since_activity(today),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationQASearchItem:
+    opportunity_id: str
+    company: str
+    role: str
+    stage: Stage
+    question: str
+    answer: str
+    tags: tuple[str, ...]
+    asked_at: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ApplicationQASearchResult:
+    items: tuple[ApplicationQASearchItem, ...]
+    total: int
+    available_tags: tuple[str, ...]
+
+
+class SearchApplicationQAUseCase:
+    def __init__(self, repo: OfferRepository) -> None:
+        self._repo = repo
+
+    def execute(
+        self,
+        *,
+        q: str | None = None,
+        tag: str | None = None,
+        company: str | None = None,
+    ) -> ApplicationQASearchResult:
+        all_tags: set[str] = set()
+        matches: list[ApplicationQASearchItem] = []
+        needle = q.strip().lower() if q else ""
+        tag_filter = tag.strip().lower() if tag else ""
+        company_filter = company.strip().lower() if company else ""
+
+        for opp in self._repo.list_all():
+            for qa in opp.application_qa:
+                for t in qa.tags:
+                    if t.strip():
+                        all_tags.add(t.strip().lower())
+
+                if tag_filter and tag_filter not in {t.strip().lower() for t in qa.tags}:
+                    continue
+                if company_filter and company_filter not in opp.company.lower():
+                    continue
+                if needle:
+                    haystack = " ".join(
+                        [opp.company, opp.role, qa.question, qa.answer, " ".join(qa.tags)]
+                    ).lower()
+                    if needle not in haystack:
+                        continue
+
+                matches.append(
+                    ApplicationQASearchItem(
+                        opportunity_id=opp.id,
+                        company=opp.company,
+                        role=opp.role,
+                        stage=opp.stage,
+                        question=qa.question,
+                        answer=qa.answer,
+                        tags=qa.tags,
+                        asked_at=qa.asked_at,
+                    )
+                )
+
+        return ApplicationQASearchResult(
+            items=tuple(matches),
+            total=len(matches),
+            available_tags=tuple(sorted(all_tags)),
         )

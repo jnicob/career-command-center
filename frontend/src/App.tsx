@@ -1,17 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownWideNarrow, ArrowUpNarrowWide, Briefcase, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  Briefcase,
+  MessageSquareText,
+  Plus,
+  RefreshCw,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
+  type CreateOpportunityPayload,
   type SortDirection,
   type SortField,
   type StageTransitionPayload,
+  createOpportunity,
   markStaleAsGhosted,
   transitionOpportunityStage,
 } from "./api/client";
 import {
   opportunityKeys,
   opportunityListQueryOptions,
+  qaKeys,
   reminderKeys,
   remindersQueryOptions,
   stageCatalogQueryOptions,
@@ -25,12 +36,17 @@ import type {
 import { FilterBar } from "./components/FilterBar";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { OpportunitiesTable } from "./components/OpportunitiesTable";
+import { OpportunityDetailDrawer } from "./components/OpportunityDetailDrawer";
+import { QABankView } from "./components/QABankView";
+import { QuickEntryModal } from "./components/QuickEntryModal";
 import { RemindersPanel } from "./components/RemindersPanel";
 import { StageFilterStrip } from "./components/StageFilterStrip";
 import { StageTransitionModal } from "./components/StageTransitionModal";
 import { useLocale } from "./i18n/LocaleContext";
 
 const PAGE_LIMIT = 100;
+
+type ActiveTab = "pipeline" | "qa";
 
 export function App() {
   const { t } = useLocale();
@@ -51,6 +67,9 @@ export function App() {
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
   const [stageModalOpportunity, setStageModalOpportunity] =
     useState<OpportunitySummary | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("pipeline");
+  const [isQuickEntryOpen, setIsQuickEntryOpen] = useState(false);
+  const [detailOpportunityId, setDetailOpportunityId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -85,10 +104,23 @@ export function App() {
 
   const stageMutation = useMutation({
     mutationFn: (payload: StageTransitionPayload) => transitionOpportunityStage(payload),
-    onSuccess: async () => {
+    onSuccess: async (_data, variables) => {
       setStageModalOpportunity(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: opportunityKeys.detail(variables.opportunityId) }),
+        queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
+      ]);
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (payload: CreateOpportunityPayload) => createOpportunity(payload),
+    onSuccess: async () => {
+      setIsQuickEntryOpen(false);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: opportunityKeys.lists() }),
+        queryClient.invalidateQueries({ queryKey: qaKeys.all }),
         queryClient.invalidateQueries({ queryKey: reminderKeys.all }),
       ]);
     },
@@ -245,12 +277,58 @@ export function App() {
             </div>
           </div>
 
-          <LanguageToggle />
+          <div className="flex flex-wrap items-center gap-2">
+            <nav aria-label="Main navigation" className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1">
+              <button
+                type="button"
+                aria-current={activeTab === "pipeline" ? "page" : undefined}
+                onClick={() => setActiveTab("pipeline")}
+                className={[
+                  "cursor-pointer rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150",
+                  activeTab === "pipeline"
+                    ? "bg-white text-sky-900 shadow-xs"
+                    : "text-slate-700 hover:text-slate-900",
+                ].join(" ")}
+              >
+                {t("navPipeline")}
+              </button>
+              <button
+                type="button"
+                aria-current={activeTab === "qa" ? "page" : undefined}
+                onClick={() => setActiveTab("qa")}
+                className={[
+                  "inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150",
+                  activeTab === "qa"
+                    ? "bg-white text-sky-900 shadow-xs"
+                    : "text-slate-700 hover:text-slate-900",
+                ].join(" ")}
+              >
+                <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{t("navQaBank")}</span>
+              </button>
+            </nav>
+
+            <button
+              type="button"
+              onClick={() => {
+                createMutation.reset();
+                setIsQuickEntryOpen(true);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-1"
+            >
+              <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>{t("newOpportunityButton")}</span>
+            </button>
+
+            <LanguageToggle />
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
-        {isLoading && (
+        {activeTab === "qa" && <QABankView />}
+
+        {activeTab === "pipeline" && isLoading && (
           <div
             role="status"
             aria-live="polite"
@@ -260,7 +338,7 @@ export function App() {
           </div>
         )}
 
-        {!isLoading && error && (
+        {activeTab === "pipeline" && !isLoading && error && (
           <div
             role="alert"
             className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rose-300 bg-rose-50 px-5 py-4 text-rose-900"
@@ -283,7 +361,7 @@ export function App() {
           </div>
         )}
 
-        {!isLoading && !error && data && (
+        {activeTab === "pipeline" && !isLoading && !error && data && (
           <>
             <section
               aria-label={t("kpiSectionLabel")}
@@ -456,6 +534,7 @@ export function App() {
                 sortBy={sortBy}
                 sortDir={sortDir}
                 onSortChange={handleColumnSort}
+                onOpenDetail={(opportunityId) => setDetailOpportunityId(opportunityId)}
                 onOpenStageModal={(opp) => {
                   stageMutation.reset();
                   setStageModalOpportunity(opp);
@@ -496,6 +575,28 @@ export function App() {
           errorMessage={stageMutation.error?.message ?? null}
           onClose={() => setStageModalOpportunity(null)}
           onSubmit={(payload) => stageMutation.mutate(payload)}
+        />
+      )}
+
+      {isQuickEntryOpen && (
+        <QuickEntryModal
+          stages={stages}
+          isPending={createMutation.isPending}
+          errorMessage={createMutation.error?.message ?? null}
+          onClose={() => setIsQuickEntryOpen(false)}
+          onSubmit={(payload) => createMutation.mutate(payload)}
+        />
+      )}
+
+      {detailOpportunityId && (
+        <OpportunityDetailDrawer
+          opportunityId={detailOpportunityId}
+          stageByCode={stageByCode}
+          onClose={() => setDetailOpportunityId(null)}
+          onOpenStageModal={(opp) => {
+            stageMutation.reset();
+            setStageModalOpportunity(opp);
+          }}
         />
       )}
     </div>

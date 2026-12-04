@@ -46,6 +46,7 @@ export interface OpportunitiesTableProps {
   readonly sortDir: SortDirection;
   readonly onSortChange: (field: SortField) => void;
   readonly onOpenStageModal: (opportunity: OpportunitySummary) => void;
+  readonly onOpenDetail: (opportunityId: string) => void;
   readonly onMarkOneGhosted?: (opportunityId: string) => void;
 }
 
@@ -56,6 +57,7 @@ export function OpportunitiesTable({
   sortDir,
   onSortChange,
   onOpenStageModal,
+  onOpenDetail,
   onMarkOneGhosted,
 }: OpportunitiesTableProps) {
   const { locale, t } = useLocale();
@@ -154,7 +156,13 @@ export function OpportunitiesTable({
                 >
                   <div className="flex items-start gap-2">
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-900">{opp.company}</p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenDetail(opp.id)}
+                        className="cursor-pointer text-left font-semibold text-slate-900 hover:text-sky-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+                      >
+                        {opp.company}
+                      </button>
                       <p className="mt-0.5 text-xs text-slate-600">{opp.role}</p>
                     </div>
                     {resolvedLink && (

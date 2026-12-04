@@ -133,7 +133,26 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 
 ---
 
-## 7. Data Storage & AI-Agent Compatibility
+## 7. Quick Entry, Detail Sheet & Global Q&A Bank
+
+### Adding a New Opportunity (`FR-05`)
+- Click **New Opportunity** (**Nueva candidatura**) in the top bar.
+- Enter company, role, initial stage, posting/company URLs, focus, CV variant, salary, notes, and an optional initial screening Q&A.
+- Duplicate entries matching the same `dedupe_key` (`company::role::date`) are automatically prevented (`409 Conflict`).
+
+### Interview-Ready Opportunity Detail Sheet (`FR-06`)
+- Click any **company name** in the table to open its side drawer:
+  - Edit or backfill missing **Official posting URL** and **Company page URL**, company summary, and private call notes.
+  - Inspect score breakdown, contacts, and the complete chronological `history[]` timeline.
+  - Add, copy, or remove **Application Q&A** entries for that opportunity.
+
+### Global Searchable Application Q&A Bank (`FR-07`)
+- Switch to the **Q&A Bank** (**Banco Q&A**) tab in the top navigation bar.
+- Search across all past screening questions and answers by keyword, filter by tag pill, and copy any answer to the clipboard in one click.
+
+---
+
+## 8. Data Storage & AI-Agent Compatibility
 
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
 - Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) so both the web UI and AI agents can safely share the same file.
