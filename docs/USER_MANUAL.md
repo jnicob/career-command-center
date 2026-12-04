@@ -165,7 +165,8 @@ Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Prac
 ## 9. Data Storage & AI-Agent Compatibility
 
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
-- Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) so both the web UI and AI agents can safely share the same file.
+- Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving both top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) and any extra per-opportunity fields (such as `offer_summary` or agent-added keys) so both the web UI and AI agents can safely share the same file.
+- Input validation enforces non-empty company/role/Q&A text, HTTP(S)-only URLs, unique opportunity IDs, and canonical duplicate detection (`company` + `role` + `date`).
 - Never commit `.env` or your private data directory into this repository.
 
 ---

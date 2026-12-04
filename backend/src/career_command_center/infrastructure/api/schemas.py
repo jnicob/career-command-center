@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import date
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from career_command_center.application.use_cases import (
     ApplicationQASearchItem,
@@ -13,8 +14,27 @@ from career_command_center.application.use_cases import (
     ReminderItem,
     ReminderListResult,
 )
-from career_command_center.domain.evidence import EvidenceClaim
+from career_command_center.domain.evidence import EvidenceClaim, StarStory
 from career_command_center.domain.stages import Stage, StageDefinition, StageGroup
+
+
+def _validate_non_blank(value: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError("must not be empty or whitespace")
+    return stripped
+
+
+def _validate_optional_http_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    parsed = urlparse(stripped)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("URL must use http:// or https:// with a valid host")
+    return stripped
 
 
 class ErrorDetailDTO(BaseModel):
@@ -45,6 +65,8 @@ class StageDefinitionDTO(BaseModel):
     icon: str
     color: str
     order: int
+    description_en: str
+    description_es: str
 
     @classmethod
     def from_domain(cls, definition: StageDefinition) -> StageDefinitionDTO:
@@ -56,6 +78,8 @@ class StageDefinitionDTO(BaseModel):
             icon=definition.icon,
             color=definition.color,
             order=definition.order,
+            description_en=definition.description_en,
+            description_es=definition.description_es,
         )
 
 
@@ -207,6 +231,7 @@ class StageTransitionRequestDTO(BaseModel):
 
 class MarkStaleGhostedRequestDTO(BaseModel):
     opportunity_ids: list[str] | None = None
+    apply_all: bool = False
     comment: str | None = None
 
 
@@ -263,6 +288,11 @@ class ApplicationQADTO(BaseModel):
     answer: str = Field(min_length=1)
     tags: list[str] = Field(default_factory=list)
     asked_at: str | None = None
+
+    @field_validator("question", "answer")
+    @classmethod
+    def validate_text(cls, value: str) -> str:
+        return _validate_non_blank(value)
 
 
 class HistoryEntryDTO(BaseModel):
@@ -339,6 +369,16 @@ class CreateOpportunityRequestDTO(BaseModel):
     private_notes: str | None = None
     application_qa: list[ApplicationQADTO] = Field(default_factory=list)
 
+    @field_validator("company", "role")
+    @classmethod
+    def validate_required_text(cls, value: str) -> str:
+        return _validate_non_blank(value)
+
+    @field_validator("official_url", "company_url")
+    @classmethod
+    def validate_urls(cls, value: str | None) -> str | None:
+        return _validate_optional_http_url(value)
+
 
 class UpdateOpportunityRequestDTO(BaseModel):
     official_url: str | None = None
@@ -352,6 +392,11 @@ class UpdateOpportunityRequestDTO(BaseModel):
     next_action_due: date | None = None
     contacts: list[ContactDTO] | None = None
     application_qa: list[ApplicationQADTO] | None = None
+
+    @field_validator("official_url", "company_url")
+    @classmethod
+    def validate_urls(cls, value: str | None) -> str | None:
+        return _validate_optional_http_url(value)
 
 
 class ApplicationQASearchItemDTO(BaseModel):
@@ -392,6 +437,22 @@ class ApplicationQASearchResponseDTO(BaseModel):
         )
 
 
+class StarStoryDTO(BaseModel):
+    situation: str
+    task: str
+    action: str
+    result: str
+
+    @classmethod
+    def from_domain(cls, story: StarStory) -> StarStoryDTO:
+        return cls(
+            situation=story.situation,
+            task=story.task,
+            action=story.action,
+            result=story.result,
+        )
+
+
 class EvidenceClaimDTO(BaseModel):
     id: str
     claim: str
@@ -400,6 +461,8 @@ class EvidenceClaimDTO(BaseModel):
     classification: str
     experience_id: str | None
     notes: str | None
+    star_en: StarStoryDTO | None = None
+    star_es: StarStoryDTO | None = None
 
     @classmethod
     def from_domain(cls, item: EvidenceClaim) -> EvidenceClaimDTO:
@@ -411,6 +474,8 @@ class EvidenceClaimDTO(BaseModel):
             classification=item.classification,
             experience_id=item.experience_id,
             notes=item.notes,
+            star_en=StarStoryDTO.from_domain(item.star_en) if item.star_en else None,
+            star_es=StarStoryDTO.from_domain(item.star_es) if item.star_es else None,
         )
 
 

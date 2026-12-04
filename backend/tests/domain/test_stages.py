@@ -60,6 +60,8 @@ def test_stage_catalog_matches_requirements_icons_colors_and_bilingual_labels() 
         assert definition.group == group
         assert definition.icon == icon
         assert definition.color == color
+        assert definition.description_en.strip() != ""
+        assert definition.description_es.strip() != ""
         assert stage_group_for(stage) == group
 
 

@@ -12,8 +12,11 @@ from career_command_center.application.ports import EvidenceRepository, OfferRep
 from career_command_center.application.use_cases import (
     DEFAULT_PAGE_LIMIT,
     UNSET,
+    AddApplicationQACommand,
+    AddApplicationQAUseCase,
     CreateOpportunityCommand,
     CreateOpportunityUseCase,
+    DeleteApplicationQAUseCase,
     GetOpportunityUseCase,
     GetStageCatalogUseCase,
     ListEvidenceUseCase,
@@ -41,6 +44,7 @@ from career_command_center.domain.errors import (
 from career_command_center.domain.opportunity import ApplicationQA, Contact
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
+    ApplicationQADTO,
     ApplicationQASearchResponseDTO,
     CreateOpportunityRequestDTO,
     EvidenceListResponseDTO,
@@ -124,6 +128,16 @@ def create_app(
     )
     search_qa_uc = SearchApplicationQAUseCase(repo=resolved_repo)
     list_evidence_uc = ListEvidenceUseCase(repo=resolved_evidence_repo)
+    add_qa_uc = AddApplicationQAUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
+    delete_qa_uc = DeleteApplicationQAUseCase(
+        repo=resolved_repo,
+        today_provider=today_provider,
+        stale_after_days=resolved_settings.stale_after_days,
+    )
 
     app = FastAPI(
         title="Career Command Center API",
@@ -255,6 +269,7 @@ def create_app(
             opportunity_ids=(
                 tuple(payload.opportunity_ids) if payload.opportunity_ids is not None else None
             ),
+            apply_all=payload.apply_all,
             comment=payload.comment,
         )
         return MarkStaleGhostedResponseDTO(
@@ -372,6 +387,37 @@ def create_app(
                 ),
             )
         )
+        return OpportunityDetailDTO.from_detail_view(view)
+
+    @app.post(
+        "/api/opportunities/{opportunity_id}/qa",
+        status_code=201,
+        response_model=OpportunityDetailDTO,
+    )
+    def add_opportunity_qa(
+        opportunity_id: str,
+        payload: ApplicationQADTO,
+    ) -> OpportunityDetailDTO:
+        view = add_qa_uc.execute(
+            AddApplicationQACommand(
+                opportunity_id=opportunity_id,
+                question=payload.question,
+                answer=payload.answer,
+                tags=tuple(payload.tags),
+                asked_at=payload.asked_at,
+            )
+        )
+        return OpportunityDetailDTO.from_detail_view(view)
+
+    @app.delete(
+        "/api/opportunities/{opportunity_id}/qa/{qa_index}",
+        response_model=OpportunityDetailDTO,
+    )
+    def delete_opportunity_qa(
+        opportunity_id: str,
+        qa_index: int,
+    ) -> OpportunityDetailDTO:
+        view = delete_qa_uc.execute(opportunity_id=opportunity_id, qa_index=qa_index)
         return OpportunityDetailDTO.from_detail_view(view)
 
     @app.get("/api/qa", response_model=ApplicationQASearchResponseDTO)

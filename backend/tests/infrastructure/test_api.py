@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from career_command_center.domain.stages import Stage
 from career_command_center.infrastructure.api.app import create_app
+from career_command_center.infrastructure.config import Settings
 from career_command_center.infrastructure.repositories.in_memory import InMemoryOfferRepository
 from career_command_center.infrastructure.repositories.yaml_repo import YamlOfferRepository
 from tests.factories import make_opportunity
@@ -14,8 +15,12 @@ from tests.factories import make_opportunity
 SAMPLE_DATA_DIR = Path(__file__).resolve().parents[3] / "data" / "sample"
 
 
+def _isolated_settings(tmp_dir: Path = SAMPLE_DATA_DIR) -> Settings:
+    return Settings(career_data_dir=tmp_dir)
+
+
 def test_health_endpoint_returns_ok_without_leaking_paths() -> None:
-    app = create_app(repo=InMemoryOfferRepository())
+    app = create_app(settings=_isolated_settings(), repo=InMemoryOfferRepository())
     client = TestClient(app)
 
     response = client.get("/api/health")
@@ -25,27 +30,31 @@ def test_health_endpoint_returns_ok_without_leaking_paths() -> None:
 
 
 def test_stages_endpoint_returns_canonical_15_stage_catalog() -> None:
-    app = create_app(repo=InMemoryOfferRepository())
+    app = create_app(settings=_isolated_settings(), repo=InMemoryOfferRepository())
     client = TestClient(app)
 
     response = client.get("/api/stages")
     assert response.status_code == 200
     payload = response.json()
     assert len(payload["stages"]) == 15
-    assert payload["stages"][0] == {
-        "code": "saved",
-        "group": "pre_apply",
-        "label_en": "Saved",
-        "label_es": "Guardada",
-        "icon": "bookmark",
-        "color": "slate",
-        "order": 0,
-    }
+    assert payload["stages"][0]["code"] == "saved"
+    assert payload["stages"][0]["group"] == "pre_apply"
+    assert payload["stages"][0]["label_en"] == "Saved"
+    assert payload["stages"][0]["label_es"] == "Guardada"
+    assert payload["stages"][0]["icon"] == "bookmark"
+    assert payload["stages"][0]["color"] == "slate"
+    assert payload["stages"][0]["order"] == 0
+    assert payload["stages"][0]["description_en"]
+    assert payload["stages"][0]["description_es"]
 
 
 def test_opportunities_endpoint_returns_sample_yaml_data_and_pagination() -> None:
     repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
-    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 3),
+    )
     client = TestClient(app)
 
     response = client.get("/api/opportunities?limit=1")
@@ -75,7 +84,7 @@ def test_opportunities_endpoint_returns_sample_yaml_data_and_pagination() -> Non
 
 
 def test_opportunities_endpoint_returns_standard_error_on_invalid_pagination() -> None:
-    app = create_app(repo=InMemoryOfferRepository())
+    app = create_app(settings=_isolated_settings(), repo=InMemoryOfferRepository())
     client = TestClient(app)
 
     response = client.get("/api/opportunities?limit=0")
@@ -93,7 +102,7 @@ def test_opportunities_endpoint_returns_503_when_tracker_missing_without_leaking
     tmp_path: Path,
 ) -> None:
     repo = YamlOfferRepository(data_dir=tmp_path)
-    app = create_app(repo=repo)
+    app = create_app(settings=_isolated_settings(tmp_path), repo=repo)
     client = TestClient(app)
 
     response = client.get("/api/opportunities")
@@ -104,7 +113,10 @@ def test_opportunities_endpoint_returns_503_when_tracker_missing_without_leaking
 
 
 def test_cors_allows_localhost_and_rejects_external_origins() -> None:
-    app = create_app(repo=InMemoryOfferRepository([make_opportunity(stage=Stage.APPLIED)]))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=InMemoryOfferRepository([make_opportunity(stage=Stage.APPLIED)]),
+    )
     client = TestClient(app)
 
     allowed = client.get("/api/stages", headers={"Origin": "http://localhost:5173"})
@@ -116,7 +128,11 @@ def test_cors_allows_localhost_and_rejects_external_origins() -> None:
 
 def test_opportunities_endpoint_supports_stage_counts_and_combinable_filters() -> None:
     repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
-    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 3),
+    )
     client = TestClient(app)
 
     filtered = client.get("/api/opportunities?stage=technical&q=acme")
@@ -134,7 +150,11 @@ def test_opportunities_endpoint_supports_stage_counts_and_combinable_filters() -
 
 def test_opportunities_endpoint_supports_sorting_params() -> None:
     repo = YamlOfferRepository(data_dir=SAMPLE_DATA_DIR)
-    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 3))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 3),
+    )
     client = TestClient(app)
 
     desc_company = client.get("/api/opportunities?sort_by=company&sort_dir=desc")
@@ -165,7 +185,11 @@ def test_stage_transition_mark_ghosted_and_reminders_endpoints() -> None:
             ),
         ]
     )
-    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 4),
+    )
     client = TestClient(app)
 
     reminders = client.get("/api/reminders")
@@ -205,14 +229,23 @@ def test_stage_transition_mark_ghosted_and_reminders_endpoints() -> None:
             )
         ]
     )
-    ghost_res = client.post("/api/opportunities/mark-stale-ghosted", json={})
+    # Empty opportunity_ids must update zero rows; apply_all=True transitions stale rows
+    empty_ghost = client.post("/api/opportunities/mark-stale-ghosted", json={"opportunity_ids": []})
+    assert empty_ghost.status_code == 200
+    assert empty_ghost.json() == {"updated_ids": [], "updated_count": 0}
+
+    ghost_res = client.post("/api/opportunities/mark-stale-ghosted", json={"apply_all": True})
     assert ghost_res.status_code == 200
     assert ghost_res.json() == {"updated_ids": ["opp-ghost"], "updated_count": 1}
 
 
 def test_create_detail_update_and_qa_search_endpoints() -> None:
     repo = InMemoryOfferRepository()
-    app = create_app(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 4),
+    )
     client = TestClient(app)
 
     create_res = client.post(
@@ -274,6 +307,7 @@ def test_evidence_endpoint_loads_and_filters_sample_evidence_bank() -> None:
     )
 
     app = create_app(
+        settings=_isolated_settings(),
         repo=InMemoryOfferRepository(),
         evidence_repo=YamlEvidenceRepository(data_dir=SAMPLE_DATA_DIR),
     )
@@ -288,6 +322,76 @@ def test_evidence_endpoint_loads_and_filters_sample_evidence_bank() -> None:
     assert filtered.status_code == 200
     assert filtered.json()["total"] == 1
     assert filtered.json()["items"][0]["id"] == "claim-demo-api-gateway"
+    assert filtered.json()["items"][0]["star_en"]["task"]
+    assert filtered.json()["items"][0]["star_es"]["task"]
+
+
+def test_api_rejects_whitespace_fields_and_unsafe_url_schemes_without_mutating_yaml(
+    tmp_path: Path,
+) -> None:
+    tracker_path = tmp_path / "applications" / "tracker.yaml"
+    tracker_path.parent.mkdir(parents=True)
+    initial_content = "schema_version: 2\nopportunities: []\n"
+    tracker_path.write_text(initial_content, encoding="utf-8")
+
+    repo = YamlOfferRepository(data_dir=tmp_path)
+    app = create_app(
+        settings=_isolated_settings(tmp_path),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 4),
+    )
+    client = TestClient(app)
+
+    blank_company = client.post(
+        "/api/opportunities",
+        json={"company": "   ", "role": "Engineer", "stage": "applied"},
+    )
+    assert blank_company.status_code == 422
+
+    blank_qa = client.post(
+        "/api/opportunities",
+        json={
+            "company": "Acme",
+            "role": "Engineer",
+            "stage": "applied",
+            "application_qa": [{"question": "   ", "answer": "50k"}],
+        },
+    )
+    assert blank_qa.status_code == 422
+
+    bad_url = client.post(
+        "/api/opportunities",
+        json={
+            "company": "Acme",
+            "role": "Engineer",
+            "stage": "applied",
+            "official_url": "javascript:alert(1)",
+        },
+    )
+    assert bad_url.status_code == 422
+    assert tracker_path.read_text(encoding="utf-8") == initial_content
+
+
+def test_atomic_qa_add_and_delete_endpoints(tmp_path: Path) -> None:
+    repo = InMemoryOfferRepository([make_opportunity(id="opp-1")])
+    app = create_app(
+        settings=_isolated_settings(tmp_path),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 4),
+    )
+    client = TestClient(app)
+
+    add_res = client.post(
+        "/api/opportunities/opp-1/qa",
+        json={"question": "Remote policy?", "answer": "100% remote", "tags": ["remote"], "asked_at": "2026-12-04"},
+    )
+    assert add_res.status_code == 201
+    assert len(add_res.json()["application_qa"]) == 1
+
+    del_res = client.delete("/api/opportunities/opp-1/qa/0")
+    assert del_res.status_code == 200
+    assert len(del_res.json()["application_qa"]) == 0
+
 
 
 

@@ -75,9 +75,20 @@ def _parse_stage(value: Any, *, field: str, allow_none: bool = False) -> Stage |
         return Stage(value)
     except ValueError as exc:
         raise InvalidTrackerDataError(
-            f"Unknown stage value '{value}'.",
+            "Unknown stage value in tracker.",
             details=[{"field": field, "issue": "unknown_stage"}],
         ) from exc
+
+
+def _parse_optional_number(value: Any, *, field: str) -> int | float | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise InvalidTrackerDataError(
+            f"Field '{field}' must be numeric.",
+            details=[{"field": field, "issue": "invalid_number"}],
+        )
+    return value
 
 
 def _as_str_tuple(value: Any) -> tuple[str, ...]:
@@ -99,8 +110,8 @@ def _parse_salary(raw: Any) -> Salary | None:
             details=[{"field": "salary", "issue": "invalid_type"}],
         )
     return Salary(
-        min=raw.get("min"),
-        max=raw.get("max"),
+        min=_parse_optional_number(raw.get("min"), field="salary.min"),
+        max=_parse_optional_number(raw.get("max"), field="salary.max"),
         currency=raw.get("currency"),
         period=raw.get("period"),
         source_text=raw.get("source_text"),
@@ -116,12 +127,14 @@ def _parse_score(raw: Any) -> Score | None:
             details=[{"field": "score", "issue": "invalid_type"}],
         )
     return Score(
-        total=raw.get("total"),
-        experience=raw.get("experience"),
-        stack=raw.get("stack"),
-        seniority=raw.get("seniority"),
-        conditions=raw.get("conditions"),
-        strategic_interest=raw.get("strategic_interest"),
+        total=_parse_optional_number(raw.get("total"), field="score.total"),
+        experience=_parse_optional_number(raw.get("experience"), field="score.experience"),
+        stack=_parse_optional_number(raw.get("stack"), field="score.stack"),
+        seniority=_parse_optional_number(raw.get("seniority"), field="score.seniority"),
+        conditions=_parse_optional_number(raw.get("conditions"), field="score.conditions"),
+        strategic_interest=_parse_optional_number(
+            raw.get("strategic_interest"), field="score.strategic_interest"
+        ),
         scored_at=str(raw["scored_at"]) if raw.get("scored_at") is not None else None,
     )
 
@@ -404,6 +417,28 @@ class YamlOfferRepository:
             )
         return parsed
 
+    def _parse_opportunities_list(self, doc: dict[str, Any]) -> list[Opportunity]:
+        raw_opps = doc.get("opportunities")
+        if raw_opps is None:
+            return []
+        if not isinstance(raw_opps, list):
+            raise InvalidTrackerDataError(
+                "Field 'opportunities' must be a list.",
+                details=[{"field": "opportunities", "issue": "invalid_type"}],
+            )
+        parsed: list[Opportunity] = []
+        seen_ids: set[str] = set()
+        for idx, item in enumerate(raw_opps):
+            opp = _parse_opportunity(item, idx)
+            if opp.id in seen_ids:
+                raise InvalidTrackerDataError(
+                    "Duplicate opportunity identifier found in tracker.",
+                    details=[{"field": f"opportunities[{idx}].id", "issue": "duplicate_id"}],
+                )
+            seen_ids.add(opp.id)
+            parsed.append(opp)
+        return parsed
+
     def list_all(self) -> list[Opportunity]:
         if not self._tracker_path.is_file():
             logger.warning("Tracker file missing in configured CAREER_DATA_DIR")
@@ -415,25 +450,35 @@ class YamlOfferRepository:
         else:
             doc = self._read_raw_document()
 
-        raw_opps = doc.get("opportunities")
-        if raw_opps is None:
-            return []
-        if not isinstance(raw_opps, list):
-            raise InvalidTrackerDataError(
-                "Field 'opportunities' must be a list.",
-                details=[{"field": "opportunities", "issue": "invalid_type"}],
-            )
-        return [_parse_opportunity(item, idx) for idx, item in enumerate(raw_opps)]
+        return self._parse_opportunities_list(doc)
 
     def _write_document_locked(
         self, existing_doc: dict[str, Any], opportunities: list[Opportunity]
     ) -> None:
+        existing_raw_by_id: dict[str, dict[str, Any]] = {}
+        raw_existing_opps = existing_doc.get("opportunities")
+        if isinstance(raw_existing_opps, list):
+            for entry in raw_existing_opps:
+                if isinstance(entry, dict) and entry.get("id") not in (None, ""):
+                    existing_raw_by_id[str(entry["id"])] = entry
+
+        merged_opportunities: list[dict[str, Any]] = []
+        for opp in opportunities:
+            serialized = _serialize_opportunity(opp)
+            original = existing_raw_by_id.get(opp.id)
+            if original is not None:
+                merged = dict(original)
+                merged.update(serialized)
+                merged_opportunities.append(merged)
+            else:
+                merged_opportunities.append(serialized)
+
         document: dict[str, Any] = dict(existing_doc)
         document.setdefault("schema_version", 2)
         document["updated_at"] = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        document["opportunities"] = [_serialize_opportunity(opp) for opp in opportunities]
+        document["opportunities"] = merged_opportunities
 
-        serialized = yaml.safe_dump(
+        serialized_yaml = yaml.safe_dump(
             document,
             sort_keys=False,
             allow_unicode=True,
@@ -451,7 +496,7 @@ class YamlOfferRepository:
                 delete=False,
             ) as tmp_file:
                 tmp_path = Path(tmp_file.name)
-                tmp_file.write(serialized)
+                tmp_file.write(serialized_yaml)
                 tmp_file.flush()
                 os.fsync(tmp_file.fileno())
             os.replace(tmp_path, self._tracker_path)
@@ -476,16 +521,7 @@ class YamlOfferRepository:
         self._tracker_path.parent.mkdir(parents=True, exist_ok=True)
         with self._file_lock(exclusive=True):
             existing_doc = self._read_raw_document()
-            raw_opps = existing_doc.get("opportunities")
-            if raw_opps is None:
-                current: list[Opportunity] = []
-            elif isinstance(raw_opps, list):
-                current = [_parse_opportunity(item, idx) for idx, item in enumerate(raw_opps)]
-            else:
-                raise InvalidTrackerDataError(
-                    "Field 'opportunities' must be a list.",
-                    details=[{"field": "opportunities", "issue": "invalid_type"}],
-                )
+            current = self._parse_opportunities_list(existing_doc)
             updated, result = mutator(current)
             self._write_document_locked(existing_doc, updated)
             return result

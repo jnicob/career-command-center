@@ -5,8 +5,11 @@ from datetime import date
 import pytest
 
 from career_command_center.application.use_cases import (
+    AddApplicationQACommand,
+    AddApplicationQAUseCase,
     CreateOpportunityCommand,
     CreateOpportunityUseCase,
+    DeleteApplicationQAUseCase,
     GetOpportunityUseCase,
     GetStageCatalogUseCase,
     ListOpportunitiesUseCase,
@@ -301,7 +304,13 @@ def test_mark_stale_as_ghosted_transitions_only_stale_opportunities() -> None:
     )
     uc = MarkStaleAsGhostedUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
 
-    updated_ids = uc.execute()
+    # Empty selection must NEVER trigger a global sweep
+    assert uc.execute(opportunity_ids=()) == ()
+    assert uc.execute(opportunity_ids=None, apply_all=False) == ()
+    assert {o.id: o.stage for o in repo.list_all()}["stale-1"] == Stage.APPLIED
+
+    # Explicit global sweep transitions only stale applied/viewed opportunities
+    updated_ids = uc.execute(apply_all=True)
     assert updated_ids == ("stale-1",)
     stored = {o.id: o for o in repo.list_all()}
     assert stored["stale-1"].stage == Stage.GHOSTED
@@ -398,6 +407,62 @@ def test_create_get_update_opportunity_and_search_qa_bank() -> None:
     assert qa_res.items[0].company == "Helios Health"
     assert "availability" in qa_res.available_tags
     assert "salary" in qa_res.available_tags
+
+
+def test_create_detects_canonical_duplicate_against_abbreviated_historical_dedupe_key() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="2026-12-01-acme-health-interoperability-engineer",
+                dedupe_key="acme-health::interoperability-engineer::2026-12-01",
+                company="Acme Health Tech",
+                role="Senior Healthcare Interoperability Engineer (HL7 / FHIR)",
+                applied_at=date(2026, 12, 1),
+            )
+        ]
+    )
+    uc = CreateOpportunityUseCase(repo=repo, today_provider=lambda: date(2026, 12, 1))
+    with pytest.raises(DuplicateOpportunityError):
+        uc.execute(
+            CreateOpportunityCommand(
+                company="Acme Health Tech",
+                role="Senior Healthcare Interoperability Engineer (HL7 / FHIR)",
+                applied_at=date(2026, 12, 1),
+            )
+        )
+
+
+def test_atomic_add_and_delete_application_qa_use_cases() -> None:
+    repo = InMemoryOfferRepository(opportunities=[make_opportunity(id="opp-qa")])
+    add_uc = AddApplicationQAUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+    del_uc = DeleteApplicationQAUseCase(repo=repo, today_provider=lambda: date(2026, 12, 4))
+
+    v1 = add_uc.execute(
+        AddApplicationQACommand(
+            opportunity_id="opp-qa",
+            question="Target salary?",
+            answer="55k EUR",
+            tags=("salary",),
+            asked_at="2026-12-04",
+        )
+    )
+    assert len(v1.opportunity.application_qa) == 1
+
+    v2 = add_uc.execute(
+        AddApplicationQACommand(
+            opportunity_id="opp-qa",
+            question="Notice period?",
+            answer="15 days",
+            tags=("availability",),
+            asked_at="2026-12-04",
+        )
+    )
+    assert len(v2.opportunity.application_qa) == 2
+
+    v3 = del_uc.execute(opportunity_id="opp-qa", qa_index=0)
+    assert len(v3.opportunity.application_qa) == 1
+    assert v3.opportunity.application_qa[0].question == "Notice period?"
+
 
 
 

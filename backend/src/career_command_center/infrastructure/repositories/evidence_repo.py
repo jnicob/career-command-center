@@ -6,7 +6,7 @@ from typing import Any
 
 import yaml
 
-from career_command_center.domain.evidence import EvidenceClaim
+from career_command_center.domain.evidence import EvidenceClaim, StarStory
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +17,23 @@ def _as_str_tuple(value: Any) -> tuple[str, ...]:
     if isinstance(value, str) and value.strip():
         return (value.strip(),)
     return ()
+
+
+def _parse_star(raw: Any) -> StarStory | None:
+    if not isinstance(raw, dict):
+        return None
+    situation = str(raw.get("situation") or "").strip()
+    task = str(raw.get("task") or "").strip()
+    action = str(raw.get("action") or "").strip()
+    result = str(raw.get("result") or "").strip()
+    if not any((situation, task, action, result)):
+        return None
+    return StarStory(
+        situation=situation,
+        task=task,
+        action=action,
+        result=result,
+    )
 
 
 class InMemoryEvidenceRepository:
@@ -64,6 +81,8 @@ class YamlEvidenceRepository:
                         str(item["experience_id"]) if item.get("experience_id") is not None else None
                     ),
                     notes=str(item["notes"]).strip() if item.get("notes") is not None else None,
+                    star_en=_parse_star(item.get("star_en")),
+                    star_es=_parse_star(item.get("star_es")),
                 )
             )
         return claims

@@ -142,38 +142,47 @@ def _sort_views(
     sort_dir: SortDirection,
 ) -> list[OpportunityView]:
     reverse = sort_dir == SortDirection.DESC
+    tie_sorted = sorted(
+        views,
+        key=lambda view: (view.opportunity.company.lower(), view.opportunity.id),
+    )
 
-    def primary_value(view: OpportunityView) -> object | None:
-        opp = view.opportunity
-        if sort_by == SortField.COMPANY:
-            return opp.company.lower()
-        if sort_by == SortField.STAGE:
-            return STAGE_CATALOG[opp.stage].order
-        if sort_by == SortField.LAST_ACTIVITY:
-            return opp.last_activity_at
-        if sort_by == SortField.APPLIED_AT:
-            return opp.applied_at
-        if sort_by == SortField.NEXT_ACTION_DUE:
-            return opp.next_action_due
-        if sort_by == SortField.SCORE:
-            return opp.score.total if opp.score is not None else None
-        return None
+    if sort_by == SortField.COMPANY:
+        return sorted(tie_sorted, key=lambda v: v.opportunity.company.lower(), reverse=reverse)
+    if sort_by == SortField.STAGE:
+        return sorted(tie_sorted, key=lambda v: STAGE_CATALOG[v.opportunity.stage].order, reverse=reverse)
+    if sort_by == SortField.LAST_ACTIVITY:
+        return sorted(tie_sorted, key=lambda v: v.opportunity.last_activity_at, reverse=reverse)
 
-    present: list[tuple[object, OpportunityView]] = []
-    missing: list[OpportunityView] = []
-    for view in views:
-        val = primary_value(view)
-        if val is None:
-            missing.append(view)
-        else:
-            present.append((val, view))
+    if sort_by == SortField.APPLIED_AT:
+        present_dates = [v for v in tie_sorted if v.opportunity.applied_at is not None]
+        missing_dates = [v for v in tie_sorted if v.opportunity.applied_at is None]
+        present_dates.sort(
+            key=lambda v: v.opportunity.applied_at or date.min,
+            reverse=reverse,
+        )
+        return present_dates + missing_dates
 
-    # Stable deterministic tie-breaker before applying primary sort
-    present.sort(key=lambda item: (item[1].opportunity.company.lower(), item[1].opportunity.id))
-    present.sort(key=lambda item: item[0], reverse=reverse)  # type: ignore[arg-type, return-value]
-    missing.sort(key=lambda view: (view.opportunity.company.lower(), view.opportunity.id))
+    if sort_by == SortField.NEXT_ACTION_DUE:
+        present_due = [v for v in tie_sorted if v.opportunity.next_action_due is not None]
+        missing_due = [v for v in tie_sorted if v.opportunity.next_action_due is None]
+        present_due.sort(
+            key=lambda v: v.opportunity.next_action_due or date.min,
+            reverse=reverse,
+        )
+        return present_due + missing_due
 
-    return [view for _, view in present] + missing
+    present_scores = [
+        v for v in tie_sorted if v.opportunity.score is not None and v.opportunity.score.total is not None
+    ]
+    missing_scores = [
+        v for v in tie_sorted if v.opportunity.score is None or v.opportunity.score.total is None
+    ]
+    present_scores.sort(
+        key=lambda v: float(v.opportunity.score.total) if (v.opportunity.score and v.opportunity.score.total is not None) else 0.0,
+        reverse=reverse,
+    )
+    return present_scores + missing_scores
 
 
 class ListOpportunitiesUseCase:
@@ -353,11 +362,15 @@ class MarkStaleAsGhostedUseCase:
         self,
         *,
         opportunity_ids: tuple[str, ...] | None = None,
+        apply_all: bool = False,
         comment: str | None = None,
     ) -> tuple[str, ...]:
+        if not apply_all and not opportunity_ids:
+            return ()
+
         today = self._today_provider()
         now_iso = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        target_ids = set(opportunity_ids) if opportunity_ids else None
+        target_ids = None if apply_all else set(opportunity_ids or ())
 
         def _apply(
             opportunities: list[Opportunity],
@@ -505,6 +518,7 @@ class CreateOpportunityUseCase:
         company_slug = _slugify(command.company)
         role_slug = _slugify(command.role)
         dedupe_key = f"{company_slug}::{role_slug}::{ref_date.isoformat()}"
+        canonical_identity = (company_slug, role_slug, ref_date)
         base_id = f"{ref_date.isoformat()}-{company_slug}-{role_slug}"
 
         salary = (
@@ -519,7 +533,9 @@ class CreateOpportunityUseCase:
         ) -> tuple[list[Opportunity], Opportunity]:
             existing_ids = {opp.id for opp in opportunities}
             for opp in opportunities:
-                if opp.dedupe_key == dedupe_key:
+                opp_ref_date = opp.applied_at or opp.last_activity_at
+                opp_canonical = (_slugify(opp.company), _slugify(opp.role), opp_ref_date)
+                if opp.dedupe_key == dedupe_key or opp_canonical == canonical_identity:
                     raise DuplicateOpportunityError(dedupe_key)
 
             candidate_id = base_id
@@ -810,4 +826,98 @@ class ListEvidenceUseCase:
             items=tuple(matches),
             total=len(matches),
             available_technologies=tuple(sorted(all_techs, key=str.lower)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class AddApplicationQACommand:
+    opportunity_id: str
+    question: str
+    answer: str
+    tags: tuple[str, ...] = ()
+    asked_at: str | None = None
+
+
+class AddApplicationQAUseCase:
+    def __init__(
+        self,
+        repo: OfferRepository,
+        today_provider: Callable[[], date] = date.today,
+        stale_after_days: int = DEFAULT_STALE_DAYS,
+    ) -> None:
+        self._repo = repo
+        self._today_provider = today_provider
+        self._stale_after_days = stale_after_days
+
+    def execute(self, command: AddApplicationQACommand) -> OpportunityView:
+        today = self._today_provider()
+        entry = ApplicationQA(
+            question=command.question.strip(),
+            answer=command.answer.strip(),
+            tags=tuple(t.strip() for t in command.tags if t.strip()),
+            asked_at=command.asked_at or today.isoformat(),
+        )
+
+        def _apply(
+            opportunities: list[Opportunity],
+        ) -> tuple[list[Opportunity], Opportunity]:
+            updated_list: list[Opportunity] = []
+            target: Opportunity | None = None
+            for opp in opportunities:
+                if opp.id == command.opportunity_id:
+                    target = replace(opp, application_qa=(*opp.application_qa, entry))
+                    updated_list.append(target)
+                else:
+                    updated_list.append(opp)
+            if target is None:
+                raise OpportunityNotFoundError(command.opportunity_id)
+            return updated_list, target
+
+        updated = self._repo.mutate(_apply)
+        return OpportunityView(
+            opportunity=updated,
+            is_stale=updated.is_stale(today, stale_after_days=self._stale_after_days),
+            days_since_activity=updated.days_since_activity(today),
+        )
+
+
+class DeleteApplicationQAUseCase:
+    def __init__(
+        self,
+        repo: OfferRepository,
+        today_provider: Callable[[], date] = date.today,
+        stale_after_days: int = DEFAULT_STALE_DAYS,
+    ) -> None:
+        self._repo = repo
+        self._today_provider = today_provider
+        self._stale_after_days = stale_after_days
+
+    def execute(self, *, opportunity_id: str, qa_index: int) -> OpportunityView:
+        today = self._today_provider()
+
+        def _apply(
+            opportunities: list[Opportunity],
+        ) -> tuple[list[Opportunity], Opportunity]:
+            updated_list: list[Opportunity] = []
+            target: Opportunity | None = None
+            for opp in opportunities:
+                if opp.id == opportunity_id:
+                    if qa_index < 0 or qa_index >= len(opp.application_qa):
+                        raise OpportunityNotFoundError(f"{opportunity_id}:qa[{qa_index}]")
+                    remaining = tuple(
+                        item for idx, item in enumerate(opp.application_qa) if idx != qa_index
+                    )
+                    target = replace(opp, application_qa=remaining)
+                    updated_list.append(target)
+                else:
+                    updated_list.append(opp)
+            if target is None:
+                raise OpportunityNotFoundError(opportunity_id)
+            return updated_list, target
+
+        updated = self._repo.mutate(_apply)
+        return OpportunityView(
+            opportunity=updated,
+            is_stale=updated.is_stale(today, stale_after_days=self._stale_after_days),
+            days_since_activity=updated.days_since_activity(today),
         )
