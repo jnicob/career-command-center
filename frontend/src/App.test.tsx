@@ -476,4 +476,54 @@ describe("Career Command Center tracer slice UI", () => {
     expect(await screen.findByText("Searchable Application Q&A Bank")).toBeInTheDocument();
     expect(await screen.findByText("55k EUR")).toBeInTheDocument();
   });
+
+  it("opens Interview Prep hub from active row with drills, STAR stories, and playbooks", async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url.endsWith("/api/stages")) {
+        return new Response(JSON.stringify(STAGES_WIRE), { status: 200 });
+      }
+      if (url.endsWith("/api/reminders")) {
+        return new Response(
+          JSON.stringify({ items: [], overdue_count: 0, total: 0 }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("/api/evidence")) {
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: "claim-1",
+                claim: "Built OpenAPI FHIR gateway",
+                result: "Cut onboarding time by 40%",
+                technologies: ["FastAPI", "FHIR"],
+                classification: "architecture",
+                experience_id: "exp-1",
+                notes: "Focus on observability",
+              },
+            ],
+            total: 1,
+            available_technologies: ["FastAPI", "FHIR"],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify(OPPORTUNITIES_WIRE), { status: 200 });
+    });
+
+    renderApp();
+    expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+
+    // Active-stage row exposes direct Practice button
+    await user.click(screen.getByRole("button", { name: /practice/i }));
+    expect(await screen.findByText("Interview & Technical Practice Hub")).toBeInTheDocument();
+    expect(await screen.findByText(/Built OpenAPI FHIR gateway/i)).toBeInTheDocument();
+
+    // Switch playbook tab to Architecture / System Design
+    await user.click(screen.getByRole("tab", { name: /architecture \/ system design/i }));
+    expect(screen.getByText(/functional \+ non-functional requirements/i)).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,6 @@
 import {
   type ApplicationQAEntry,
+  type EvidenceListResponse,
   type MarkStaleGhostedResponse,
   type OpportunityDetail,
   type OpportunityListResponse,
@@ -10,6 +11,7 @@ import {
   type StageCode,
   type StageGroup,
   parseApiErrorPayload,
+  parseEvidenceListResponse,
   parseMarkStaleGhostedResponse,
   parseOpportunityDetailResponse,
   parseOpportunityListResponse,
@@ -290,4 +292,15 @@ export async function fetchQABank(
   const suffix = search.toString() ? `?${search.toString()}` : "";
   const payload = await fetchJson(`/api/qa${suffix}`, { signal: params.signal });
   return parseQASearchResponse(payload);
+}
+
+export async function fetchEvidence(
+  params: { q?: string; tech?: string; signal?: AbortSignal } = {},
+): Promise<EvidenceListResponse> {
+  const search = new URLSearchParams();
+  if (params.q?.trim()) search.set("q", params.q.trim());
+  if (params.tech?.trim()) search.set("tech", params.tech.trim());
+  const suffix = search.toString() ? `?${search.toString()}` : "";
+  const payload = await fetchJson(`/api/evidence${suffix}`, { signal: params.signal });
+  return parseEvidenceListResponse(payload);
 }

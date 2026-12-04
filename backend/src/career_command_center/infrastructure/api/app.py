@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from career_command_center.application.ports import OfferRepository
+from career_command_center.application.ports import EvidenceRepository, OfferRepository
 from career_command_center.application.use_cases import (
     DEFAULT_PAGE_LIMIT,
     UNSET,
@@ -16,6 +16,7 @@ from career_command_center.application.use_cases import (
     CreateOpportunityUseCase,
     GetOpportunityUseCase,
     GetStageCatalogUseCase,
+    ListEvidenceUseCase,
     ListOpportunitiesUseCase,
     ListRemindersUseCase,
     MarkStaleAsGhostedUseCase,
@@ -42,6 +43,7 @@ from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
     ApplicationQASearchResponseDTO,
     CreateOpportunityRequestDTO,
+    EvidenceListResponseDTO,
     HealthResponseDTO,
     MarkStaleGhostedRequestDTO,
     MarkStaleGhostedResponseDTO,
@@ -55,6 +57,9 @@ from career_command_center.infrastructure.api.schemas import (
     UpdateOpportunityRequestDTO,
 )
 from career_command_center.infrastructure.config import Settings, load_settings
+from career_command_center.infrastructure.repositories.evidence_repo import (
+    YamlEvidenceRepository,
+)
 from career_command_center.infrastructure.repositories.yaml_repo import YamlOfferRepository
 
 _ERROR_STATUS_MAP: dict[type[DomainError], int] = {
@@ -71,10 +76,14 @@ def create_app(
     *,
     settings: Settings | None = None,
     repo: OfferRepository | None = None,
+    evidence_repo: EvidenceRepository | None = None,
     today_provider: Callable[[], date] = date.today,
 ) -> FastAPI:
     resolved_settings = settings or load_settings()
     resolved_repo: OfferRepository = repo or YamlOfferRepository(
+        data_dir=resolved_settings.career_data_dir
+    )
+    resolved_evidence_repo: EvidenceRepository = evidence_repo or YamlEvidenceRepository(
         data_dir=resolved_settings.career_data_dir
     )
 
@@ -114,6 +123,7 @@ def create_app(
         stale_after_days=resolved_settings.stale_after_days,
     )
     search_qa_uc = SearchApplicationQAUseCase(repo=resolved_repo)
+    list_evidence_uc = ListEvidenceUseCase(repo=resolved_evidence_repo)
 
     app = FastAPI(
         title="Career Command Center API",
@@ -372,6 +382,15 @@ def create_app(
     ) -> ApplicationQASearchResponseDTO:
         return ApplicationQASearchResponseDTO.from_result(
             search_qa_uc.execute(q=q, tag=tag, company=company)
+        )
+
+    @app.get("/api/evidence", response_model=EvidenceListResponseDTO)
+    def list_evidence(
+        q: str | None = Query(default=None),
+        tech: str | None = Query(default=None),
+    ) -> EvidenceListResponseDTO:
+        return EvidenceListResponseDTO.from_result(
+            list_evidence_uc.execute(q=q, tech=tech)
         )
 
     return app

@@ -152,7 +152,17 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 
 ---
 
-## 8. Data Storage & AI-Agent Compatibility
+## 8. Interview Prep, STAR Story Bank & Playbooks (`FR-08`, `FR-09`, `FR-10`)
+
+Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Practice** (**Practicar**) directly on any active-stage row (`recruiter`, `technical`, `architecture`, `final`, `offer`):
+- **Active Process Practice (`FR-08`):** Copy a role-tailored mock interview prompt pre-configured for `run-interview-practice` in the active UI language (`EN` or `ES`).
+- **Technical & Architecture Drills (`FR-08`):** Filter practice exercises by stack (`React / TS`, `Python / FastAPI`, `API / Hexagonal`, `HL7 / FHIR`, `SQL / Debugging`) with an integrated countdown timer (`15m`, `30m`, `45m`) and interactive checklist.
+- **Bilingual STAR Story Bank (`FR-09`):** Search and filter verified claims loaded from `<CAREER_DATA_DIR>/master-cv/evidence-bank.yaml` (falls back cleanly to `data/sample/master-cv/evidence-bank.yaml` in demo mode).
+- **Stage-Specific Playbooks (`FR-10`):** Concise bilingual checklists and smart questions to ask interviewers across **Recruiter**, **Technical / Live Coding**, **Architecture / System Design**, and **Final / Cultural & Negotiation**.
+
+---
+
+## 9. Data Storage & AI-Agent Compatibility
 
 - Source of truth: `<CAREER_DATA_DIR>/applications/tracker.yaml` (schema v2).
 - Writes are atomic (`temp file` + `fsync` + `os.replace`) with an exclusive file lock (`.tracker.yaml.lock`), preserving top-level YAML metadata (`schema_version`, `sources`, `stage_catalog`) so both the web UI and AI agents can safely share the same file.

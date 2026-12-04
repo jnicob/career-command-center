@@ -268,5 +268,28 @@ def test_create_detail_update_and_qa_search_endpoints() -> None:
     assert qa_res.json()["items"][0]["company"] == "Nordic Bio"
 
 
+def test_evidence_endpoint_loads_and_filters_sample_evidence_bank() -> None:
+    from career_command_center.infrastructure.repositories.evidence_repo import (
+        YamlEvidenceRepository,
+    )
+
+    app = create_app(
+        repo=InMemoryOfferRepository(),
+        evidence_repo=YamlEvidenceRepository(data_dir=SAMPLE_DATA_DIR),
+    )
+    client = TestClient(app)
+
+    all_res = client.get("/api/evidence")
+    assert all_res.status_code == 200
+    assert all_res.json()["total"] == 3
+    assert "FastAPI" in all_res.json()["available_technologies"]
+
+    filtered = client.get("/api/evidence?tech=FHIR")
+    assert filtered.status_code == 200
+    assert filtered.json()["total"] == 1
+    assert filtered.json()["items"][0]["id"] == "claim-demo-api-gateway"
+
+
+
 
 

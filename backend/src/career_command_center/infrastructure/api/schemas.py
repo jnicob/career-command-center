@@ -7,11 +7,13 @@ from pydantic import BaseModel, Field
 from career_command_center.application.use_cases import (
     ApplicationQASearchItem,
     ApplicationQASearchResult,
+    EvidenceListResult,
     OpportunityListResult,
     OpportunityView,
     ReminderItem,
     ReminderListResult,
 )
+from career_command_center.domain.evidence import EvidenceClaim
 from career_command_center.domain.stages import Stage, StageDefinition, StageGroup
 
 
@@ -387,4 +389,40 @@ class ApplicationQASearchResponseDTO(BaseModel):
             items=[ApplicationQASearchItemDTO.from_item(i) for i in result.items],
             total=result.total,
             available_tags=list(result.available_tags),
+        )
+
+
+class EvidenceClaimDTO(BaseModel):
+    id: str
+    claim: str
+    result: str | None
+    technologies: list[str]
+    classification: str
+    experience_id: str | None
+    notes: str | None
+
+    @classmethod
+    def from_domain(cls, item: EvidenceClaim) -> EvidenceClaimDTO:
+        return cls(
+            id=item.id,
+            claim=item.claim,
+            result=item.result,
+            technologies=list(item.technologies),
+            classification=item.classification,
+            experience_id=item.experience_id,
+            notes=item.notes,
+        )
+
+
+class EvidenceListResponseDTO(BaseModel):
+    items: list[EvidenceClaimDTO]
+    total: int
+    available_technologies: list[str]
+
+    @classmethod
+    def from_result(cls, result: EvidenceListResult) -> EvidenceListResponseDTO:
+        return cls(
+            items=[EvidenceClaimDTO.from_domain(i) for i in result.items],
+            total=result.total,
+            available_technologies=list(result.available_technologies),
         )

@@ -4,6 +4,7 @@ import {
   ArrowDownWideNarrow,
   ArrowUpNarrowWide,
   Briefcase,
+  GraduationCap,
   MessageSquareText,
   Plus,
   RefreshCw,
@@ -34,6 +35,7 @@ import type {
   StageGroup,
 } from "./api/schemas";
 import { FilterBar } from "./components/FilterBar";
+import { InterviewPrepView } from "./components/InterviewPrepView";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { OpportunitiesTable } from "./components/OpportunitiesTable";
 import { OpportunityDetailDrawer } from "./components/OpportunityDetailDrawer";
@@ -46,7 +48,7 @@ import { useLocale } from "./i18n/LocaleContext";
 
 const PAGE_LIMIT = 100;
 
-type ActiveTab = "pipeline" | "qa";
+type ActiveTab = "pipeline" | "qa" | "prep";
 
 export function App() {
   const { t } = useLocale();
@@ -70,6 +72,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("pipeline");
   const [isQuickEntryOpen, setIsQuickEntryOpen] = useState(false);
   const [detailOpportunityId, setDetailOpportunityId] = useState<string | null>(null);
+  const [focusedPrepOppId, setFocusedPrepOppId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -84,6 +87,14 @@ export function App() {
 
   const stagesQuery = useQuery(stageCatalogQueryOptions());
   const remindersQuery = useQuery(remindersQueryOptions());
+  const activeProcessesQuery = useQuery(
+    opportunityListQueryOptions({
+      limit: 100,
+      groups: ["active"],
+      sortBy: "last_activity_at",
+      sortDir: "desc",
+    }),
+  );
   const opportunitiesQuery = useQuery(
     opportunityListQueryOptions({
       limit: PAGE_LIMIT,
@@ -306,6 +317,20 @@ export function App() {
                 <MessageSquareText aria-hidden="true" className="h-3.5 w-3.5" />
                 <span>{t("navQaBank")}</span>
               </button>
+              <button
+                type="button"
+                aria-current={activeTab === "prep" ? "page" : undefined}
+                onClick={() => setActiveTab("prep")}
+                className={[
+                  "inline-flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 text-xs font-semibold transition-colors duration-150",
+                  activeTab === "prep"
+                    ? "bg-white text-sky-900 shadow-xs"
+                    : "text-slate-700 hover:text-slate-900",
+                ].join(" ")}
+              >
+                <GraduationCap aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{t("navInterviewPrep")}</span>
+              </button>
             </nav>
 
             <button
@@ -327,6 +352,14 @@ export function App() {
 
       <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
         {activeTab === "qa" && <QABankView />}
+
+        {activeTab === "prep" && (
+          <InterviewPrepView
+            activeOpportunities={activeProcessesQuery.data?.items ?? []}
+            stageByCode={stageByCode}
+            focusedOpportunityId={focusedPrepOppId}
+          />
+        )}
 
         {activeTab === "pipeline" && isLoading && (
           <div
@@ -535,6 +568,10 @@ export function App() {
                 sortDir={sortDir}
                 onSortChange={handleColumnSort}
                 onOpenDetail={(opportunityId) => setDetailOpportunityId(opportunityId)}
+                onOpenPractice={(opportunityId) => {
+                  setFocusedPrepOppId(opportunityId);
+                  setActiveTab("prep");
+                }}
                 onOpenStageModal={(opp) => {
                   stageMutation.reset();
                   setStageModalOpportunity(opp);

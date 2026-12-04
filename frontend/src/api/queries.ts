@@ -3,6 +3,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import {
   type SortDirection,
   type SortField,
+  fetchEvidence,
   fetchOpportunities,
   fetchOpportunityDetail,
   fetchQABank,
@@ -51,6 +52,12 @@ export const qaKeys = {
     [...qaKeys.all, "search", params] as const,
 };
 
+export const evidenceKeys = {
+  all: ["evidence"] as const,
+  list: (params: { q: string; tech: string }) =>
+    [...evidenceKeys.all, "list", params] as const,
+};
+
 export function remindersQueryOptions() {
   return queryOptions({
     queryKey: reminderKeys.all,
@@ -77,6 +84,18 @@ export function qaBankQueryOptions(params: { q?: string; tag?: string; company?:
     queryKey: qaKeys.search(normalized),
     queryFn: ({ signal }) => fetchQABank({ ...normalized, signal }),
     staleTime: 30_000,
+  });
+}
+
+export function evidenceQueryOptions(params: { q?: string; tech?: string } = {}) {
+  const normalized = {
+    q: (params.q ?? "").trim(),
+    tech: (params.tech ?? "").trim(),
+  };
+  return queryOptions({
+    queryKey: evidenceKeys.list(normalized),
+    queryFn: ({ signal }) => fetchEvidence({ ...normalized, signal }),
+    staleTime: 60_000,
   });
 }
 

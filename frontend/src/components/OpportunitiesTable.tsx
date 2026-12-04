@@ -5,6 +5,7 @@ import {
   ClockAlert,
   ExternalLink,
   Globe,
+  GraduationCap,
   SlidersHorizontal,
 } from "lucide-react";
 
@@ -47,6 +48,7 @@ export interface OpportunitiesTableProps {
   readonly onSortChange: (field: SortField) => void;
   readonly onOpenStageModal: (opportunity: OpportunitySummary) => void;
   readonly onOpenDetail: (opportunityId: string) => void;
+  readonly onOpenPractice?: (opportunityId: string) => void;
   readonly onMarkOneGhosted?: (opportunityId: string) => void;
 }
 
@@ -58,6 +60,7 @@ export function OpportunitiesTable({
   onSortChange,
   onOpenStageModal,
   onOpenDetail,
+  onOpenPractice,
   onMarkOneGhosted,
 }: OpportunitiesTableProps) {
   const { locale, t } = useLocale();
@@ -259,6 +262,16 @@ export function OpportunitiesTable({
                       <SlidersHorizontal aria-hidden="true" className="h-3 w-3" />
                       <span>{t("changeStageAction")}</span>
                     </button>
+                    {opp.stageGroup === "active" && onOpenPractice && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenPractice(opp.id)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition-colors duration-150 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+                      >
+                        <GraduationCap aria-hidden="true" className="h-3 w-3" />
+                        <span>{t("practiceAction")}</span>
+                      </button>
+                    )}
                     {opp.isStale && onMarkOneGhosted && (
                       <button
                         type="button"

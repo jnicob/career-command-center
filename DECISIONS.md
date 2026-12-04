@@ -25,3 +25,9 @@ Short architecture and product decision log (≤6 lines per entry).
 - **Findings / Discarded:** Discarded mutating YAML on read for `30d+` ghosted detection and discarded client-server databases (Postgres/Docker) for a local single-user app; kept YAML behind `OfferRepository` for git-friendly AI-agent compatibility until SQLite (`FUT-03`) is needed.
 - **Decision:** Keep the 15-stage catalog canonical in `domain/stages.py`, derive `stage_group` from `stage` (syncing `bucket` on write), compute `is_stale`/`days_since_activity` non-destructively on read, and persist YAML atomically (`tmp + fsync + os.replace` + `flock` on writes) while preserving top-level metadata.
 - **Refs:** `docs/REQUIREMENTS.md`, `backend/src/career_command_center/domain/stages.py`, `backend/src/career_command_center/infrastructure/repositories/yaml_repo.py`.
+
+## 2026-12-04 — Living User Manual enforcement & UX defaults for stage filters and missing links [decision]
+- **Context:** Keep `docs/USER_MANUAL.md` permanently synchronized with code changes, reduce filter clutter across 15 stages, and handle entries without `official_url`.
+- **Findings / Discarded:** Discarded showing all 15 stages unconditionally (5 zero-count chips add visual noise on real data) and discarded manual-only doc reminders. Confirmed 38/94 real tracker entries lack URLs because they originated from confirmation emails (`gmail_2026`).
+- **Decision:** Enforce `docs/USER_MANUAL.md` updates via `scripts/check_user_manual.sh`, GitHub Actions CI, PR template, and `AGENTS.md`; show `count > 0` stage chips by default with a "Show all 15" toggle; resolve links via `official_url -> source_urls[0] -> company_url` (HTTP/S only) and enable URL editing in the detail drawer; guard YAML mutations with `OfferRepository.mutate()` under `LOCK_EX`.
+- **Refs:** `docs/USER_MANUAL.md`, `scripts/check_user_manual.sh`, `.github/workflows/ci.yml`, `frontend/src/components/StageFilterStrip.tsx`.

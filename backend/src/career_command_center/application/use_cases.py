@@ -6,12 +6,13 @@ from datetime import UTC, date, datetime
 from enum import Enum
 import re
 
-from career_command_center.application.ports import OfferRepository
+from career_command_center.application.ports import EvidenceRepository, OfferRepository
 from career_command_center.domain.errors import (
     DuplicateOpportunityError,
     InvalidPaginationError,
     OpportunityNotFoundError,
 )
+from career_command_center.domain.evidence import EvidenceClaim
 from career_command_center.domain.opportunity import (
     DEFAULT_STALE_DAYS,
     ApplicationQA,
@@ -758,4 +759,55 @@ class SearchApplicationQAUseCase:
             items=tuple(matches),
             total=len(matches),
             available_tags=tuple(sorted(all_tags)),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceListResult:
+    items: tuple[EvidenceClaim, ...]
+    total: int
+    available_technologies: tuple[str, ...]
+
+
+class ListEvidenceUseCase:
+    def __init__(self, repo: EvidenceRepository) -> None:
+        self._repo = repo
+
+    def execute(
+        self,
+        *,
+        q: str | None = None,
+        tech: str | None = None,
+    ) -> EvidenceListResult:
+        all_techs: set[str] = set()
+        matches: list[EvidenceClaim] = []
+        needle = q.strip().lower() if q else ""
+        tech_filter = tech.strip().lower() if tech else ""
+
+        for claim in self._repo.list_claims():
+            for technology in claim.technologies:
+                all_techs.add(technology)
+
+            if tech_filter and tech_filter not in {t.lower() for t in claim.technologies}:
+                continue
+            if needle:
+                haystack = " ".join(
+                    part
+                    for part in (
+                        claim.claim,
+                        claim.result,
+                        claim.classification,
+                        claim.notes,
+                        " ".join(claim.technologies),
+                    )
+                    if part
+                ).lower()
+                if needle not in haystack:
+                    continue
+            matches.append(claim)
+
+        return EvidenceListResult(
+            items=tuple(matches),
+            total=len(matches),
+            available_technologies=tuple(sorted(all_techs, key=str.lower)),
         )

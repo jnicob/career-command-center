@@ -408,6 +408,38 @@ const qaSearchResponseSchema = z
     availableTags: wire.available_tags,
   }));
 
+const evidenceClaimWireSchema = z
+  .object({
+    id: z.string(),
+    claim: z.string(),
+    result: z.string().nullable(),
+    technologies: z.array(z.string()),
+    classification: z.string(),
+    experience_id: z.string().nullable(),
+    notes: z.string().nullable(),
+  })
+  .transform((wire) => ({
+    id: wire.id,
+    claim: wire.claim,
+    result: wire.result,
+    technologies: wire.technologies,
+    classification: wire.classification,
+    experienceId: wire.experience_id,
+    notes: wire.notes,
+  }));
+
+const evidenceListResponseSchema = z
+  .object({
+    items: z.array(evidenceClaimWireSchema),
+    total: z.number().int().nonnegative(),
+    available_technologies: z.array(z.string()),
+  })
+  .transform((wire) => ({
+    items: wire.items,
+    total: wire.total,
+    availableTechnologies: wire.available_technologies,
+  }));
+
 const apiErrorPayloadSchema = z.object({
   error: z.object({
     code: z.string(),
@@ -430,6 +462,7 @@ export type OpportunityDetail = z.output<typeof opportunityDetailWireSchema>;
 export type ApplicationQAEntry = z.output<typeof applicationQAWireSchema>;
 export type OpportunityListResponse = z.output<typeof opportunityListResponseSchema>;
 export type QASearchResponse = z.output<typeof qaSearchResponseSchema>;
+export type EvidenceListResponse = z.output<typeof evidenceListResponseSchema>;
 export type ReminderItem = z.output<typeof reminderItemWireSchema>;
 export type ReminderListResponse = z.output<typeof reminderListResponseSchema>;
 export type MarkStaleGhostedResponse = z.output<typeof markStaleGhostedResponseSchema>;
@@ -529,6 +562,17 @@ export function parseQASearchResponse(payload: unknown): QASearchResponse {
       (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
     );
     throw new ApiValidationError("Invalid Q&A search response from API.", issues);
+  }
+  return result.data;
+}
+
+export function parseEvidenceListResponse(payload: unknown): EvidenceListResponse {
+  const result = evidenceListResponseSchema.safeParse(payload);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `${issue.path.join(".") || "root"}: ${issue.message}`,
+    );
+    throw new ApiValidationError("Invalid evidence response from API.", issues);
   }
   return result.data;
 }

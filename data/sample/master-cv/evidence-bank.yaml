@@ -1,0 +1,33 @@
+# Anonymized demo evidence bank for local previews, tests, and CI (contains NO real personal data).
+schema_version: 1
+updated_at: "2026-12-03"
+sources:
+  - id: "src-demo-01"
+    title: "Demo Clinical Integration Platform"
+    type: "portfolio"
+    visibility: "public"
+claims:
+  - id: "claim-demo-api-gateway"
+    claim: "Designed and shipped an OpenAPI-first REST integration gateway connecting hospital EHR systems via HL7 v2 and FHIR R4."
+    result: "Cut partner onboarding time by 40% while maintaining 99.95% message delivery reliability."
+    technologies: ["Python", "FastAPI", "HL7", "FHIR", "OpenAPI", "Docker"]
+    classification: "architecture"
+    experience_id: "demo-exp-1"
+    notes: "Highlight schema validation at boundaries, dead-letter queues, and structured observability."
+    visibility: "public"
+  - id: "claim-demo-react-platform"
+    claim: "Led frontend modernization from legacy server templates to a typed React + TypeScript + TanStack Query workspace."
+    result: "Reduced regressions in form workflows and improved p95 interaction latency by 55%."
+    technologies: ["React", "TypeScript", "TanStack Query", "Zod", "Tailwind CSS", "Vitest"]
+    classification: "frontend"
+    experience_id: "demo-exp-2"
+    notes: "Emphasize strict runtime validation at API boundaries, accessibility, and automated test coverage."
+    visibility: "public"
+  - id: "claim-demo-ai-agents"
+    claim: "Built a deterministic multi-tool AI assistant workflow with strict TDD, sandboxing, and human-in-the-loop approvals."
+    result: "Automated recurring engineering triage while keeping zero unreviewed writes to production records."
+    technologies: ["Python", "LLM Orchestration", "TDD", "YAML", "Git"]
+    classification: "ai_platform"
+    experience_id: "demo-exp-3"
+    notes: "Explain guardrails, prompt determinism, and fallback design."
+    visibility: "public"

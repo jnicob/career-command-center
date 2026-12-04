@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Protocol, TypeVar
 
+from career_command_center.domain.evidence import EvidenceClaim
 from career_command_center.domain.opportunity import Opportunity
 
 T = TypeVar("T")
@@ -19,4 +20,9 @@ class OfferRepository(Protocol):
         self,
         mutator: Callable[[list[Opportunity]], tuple[list[Opportunity], T]],
     ) -> T:
+        ...
+
+
+class EvidenceRepository(Protocol):
+    def list_claims(self) -> list[EvidenceClaim]:
         ...
