@@ -42,7 +42,7 @@ from career_command_center.domain.errors import (
     StorageIOError,
     TrackerNotFoundError,
 )
-from career_command_center.domain.opportunity import ApplicationQA, Contact
+from career_command_center.domain.opportunity import ApplicationQA, Contact, Score
 from career_command_center.domain.stages import Stage, StageGroup
 from career_command_center.infrastructure.api.schemas import (
     ApplicationQADTO,
@@ -317,6 +317,19 @@ def create_app(
                 next_action=payload.next_action,
                 next_action_due=payload.next_action_due,
                 private_notes=payload.private_notes,
+                score=(
+                    Score(
+                        total=payload.score.total,
+                        experience=payload.score.experience,
+                        stack=payload.score.stack,
+                        seniority=payload.score.seniority,
+                        conditions=payload.score.conditions,
+                        strategic_interest=payload.score.strategic_interest,
+                        scored_at=payload.score.scored_at,
+                    )
+                    if payload.score is not None
+                    else None
+                ),
                 application_qa=tuple(
                     ApplicationQA(
                         question=qa.question.strip(),
@@ -372,6 +385,23 @@ def create_app(
                 ),
                 next_action=payload.next_action if "next_action" in fields else UNSET,
                 next_action_due=payload.next_action_due if "next_action_due" in fields else UNSET,
+                score=(
+                    (
+                        Score(
+                            total=payload.score.total,
+                            experience=payload.score.experience,
+                            stack=payload.score.stack,
+                            seniority=payload.score.seniority,
+                            conditions=payload.score.conditions,
+                            strategic_interest=payload.score.strategic_interest,
+                            scored_at=payload.score.scored_at,
+                        )
+                        if payload.score is not None
+                        else None
+                    )
+                    if "score" in fields
+                    else UNSET
+                ),
                 contacts=(
                     tuple(
                         Contact(name=c.name, role=c.role, email=c.email, channel=c.channel)

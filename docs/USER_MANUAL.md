@@ -166,7 +166,12 @@ Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Prac
 ## 9. Pipeline Insights & External AI Assistant Sync
 
 Switch to the **Insights & AI** (**Insights e IA**) tab to combine deterministic funnel analytics with external AI assistants (Antigravity, Codex, Claude Code):
-- **One-Click Assistant Prompts:** Copy bilingual prompts pre-wired for the versioned `.agents/skills/career-assistant-sync/SKILL.md` skill to sync job emails (e.g., via Antigravity's Gmail plugin), add/score new postings, or draft screening form Q&A answers directly through the local REST API (`http://127.0.0.1:8000/api/*`). All assistant writes require your explicit approval and are audited in `history[]` with `source: "assistant_sync"`.
+- **One-Click Assistant Prompts (4 workflows):** Copy bilingual prompts pre-wired for the versioned `.agents/skills/career-assistant-sync/SKILL.md` skill directly against the local REST API (`http://127.0.0.1:8000/api/*`):
+  1. **Discover Job Leads from Email Alerts:** Configure lookback days (`3d`–`30d`) and toggle target job boards (`LinkedIn`, `InfoJobs`, `Computrabajo`, `Indeed`, `Glassdoor`, `Tecnoempleo`) to scan recent alert emails, deduplicate against your tracker, and get a shortlist table with direct clickable links to open each posting detail.
+  2. **Evaluate & Add Pasted Posting:** Paste the full job description after opening a link to compute a validated `0–100` fit score (plus 5-dimension breakdown), recommend `profile_focus` and `cv_variant`, and persist it via `POST /api/opportunities` or enrich an existing `saved` lead via `PATCH /api/opportunities/{id}`.
+  3. **Sync Job Status Emails:** Detect application confirmations, interview invites, rejections, and pauses from recent emails and apply only approved stage transitions (`PATCH /api/opportunities/{id}/stage`).
+  4. **Draft Application Form Answers:** Ground screening Q&A drafts in `GET /api/qa` and `GET /api/evidence` and save approved entries via `POST /api/opportunities/{id}/qa`.
+  All assistant writes require your explicit approval and are audited in `history[]` with `source: "assistant_sync"`.
 - **Follow-Up Priorities:** Highlights overdue reminders, active processes without recent activity, `30d+` stale waiting items, and upcoming follow-ups — click any item to open its detail sheet.
 - **Conversion Breakdown:** Compares total applications, interviews reached, and interview rate (`%`) by **Profile Focus** and **CV Variant**.
 - **Rejection Patterns, Learnings & Data Gaps:** Surfaces recurring rejection reasons, recent takeaways, and active/saved opportunities missing a posting URL or next action.
@@ -184,11 +189,11 @@ Switch to the **Insights & AI** (**Insights e IA**) tab to combine deterministic
 
 ---
 
-## 7. Troubleshooting
+## 11. Troubleshooting
 
 | Symptom | Cause & Resolution |
 |---|---|
 | `Could not load opportunities` (`503 tracker_not_found`) | Verify `CAREER_DATA_DIR` in `.env` points to a directory containing `applications/tracker.yaml`, then click **Retry**. |
 | `Backend virtualenv not found` when running `./scripts/dev.sh` | Run `cd backend && uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"`. |
 | Port `8000` or `5173` already in use | Override `API_PORT` and `VITE_API_URL` in `.env`, or stop the conflicting local process. |
-| Some rows have no link icon | Those entries have `official_url: null`, `source_urls: []`, and `company_url: null` in `tracker.yaml`. Add a URL in the file (or via the Opportunity Detail view once enabled). |
+| Some rows have no link icon | Those entries have `official_url: null`, `source_urls: []`, and `company_url: null` in `tracker.yaml`. Click the company name to open the Opportunity Detail drawer and save a valid `http(s)` URL. |

@@ -436,6 +436,78 @@ def test_insights_endpoint_and_assistant_sync_source_attribution(tmp_path: Path)
     assert detail["history"][-1]["source"] == "assistant_sync"
 
 
+def test_create_and_patch_opportunity_accepts_validated_score(tmp_path: Path) -> None:
+    repo = InMemoryOfferRepository([])
+    app = create_app(
+        settings=_isolated_settings(tmp_path),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 5),
+    )
+    client = TestClient(app)
+
+    # Step 1: save an email-discovered lead with score=None
+    create_res = client.post(
+        "/api/opportunities",
+        json={
+            "company": "MedFlow Labs",
+            "role": "Senior Backend Engineer",
+            "stage": "saved",
+            "official_url": "https://www.linkedin.com/jobs/view/1234567890/",
+            "source": "assistant_sync",
+        },
+    )
+    assert create_res.status_code == 201
+    created = create_res.json()
+    assert created["score"] is None
+    opp_id = created["id"]
+
+    # Step 2: enrich the saved lead after evaluating the pasted posting detail
+    patch_res = client.patch(
+        f"/api/opportunities/{opp_id}",
+        json={
+            "profile_focus": "healthcare",
+            "company_summary": "Digital health backend platform.",
+            "score": {
+                "total": 86,
+                "experience": 90,
+                "stack": 85,
+                "seniority": 88,
+                "conditions": 82,
+                "strategic_interest": 85,
+            },
+        },
+    )
+    assert patch_res.status_code == 200
+    patched = patch_res.json()
+    assert patched["score"]["total"] == 86
+    assert patched["score"]["stack"] == 85
+    assert patched["score"]["scored_at"] is not None
+
+    # Direct create with score also works
+    direct_res = client.post(
+        "/api/opportunities",
+        json={
+            "company": "DirectEval Corp",
+            "role": "Staff Python Engineer",
+            "stage": "saved",
+            "official_url": "https://www.infojobs.net/oferta/98765",
+            "source": "assistant_sync",
+            "score": {"total": 79, "experience": 80, "stack": 85},
+        },
+    )
+    assert direct_res.status_code == 201
+    assert direct_res.json()["score"]["total"] == 79
+    assert direct_res.json()["score"]["scored_at"] is not None
+
+    # Out-of-range score rejected with 422
+    bad_res = client.patch(
+        f"/api/opportunities/{opp_id}",
+        json={"score": {"total": 120}},
+    )
+    assert bad_res.status_code == 422
+
+
+
 
 
 

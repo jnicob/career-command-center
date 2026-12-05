@@ -20,6 +20,7 @@ from career_command_center.domain.opportunity import (
     HistoryEntry,
     Opportunity,
     Salary,
+    Score,
 )
 from career_command_center.domain.stages import (
     STAGE_CATALOG,
@@ -550,6 +551,7 @@ class CreateOpportunityCommand:
     next_action: str | None = None
     next_action_due: date | None = None
     private_notes: str | None = None
+    score: Score | None = None
     application_qa: tuple[ApplicationQA, ...] = ()
 
 
@@ -597,6 +599,11 @@ class CreateOpportunityUseCase:
                 candidate_id = f"{base_id}-{suffix}"
                 suffix += 1
 
+            normalized_score = (
+                replace(command.score, scored_at=command.score.scored_at or now_iso)
+                if command.score is not None
+                else None
+            )
             created = Opportunity(
                 id=candidate_id,
                 dedupe_key=dedupe_key,
@@ -616,6 +623,7 @@ class CreateOpportunityUseCase:
                 source=command.source.strip() or "manual",
                 applied_at=command.applied_at or (today if command.stage != Stage.SAVED else None),
                 last_activity_at=today,
+                score=normalized_score,
                 company_summary=command.company_summary.strip() if command.company_summary and command.company_summary.strip() else None,
                 application_qa=command.application_qa,
                 next_action=command.next_action.strip() if command.next_action and command.next_action.strip() else None,
@@ -661,6 +669,7 @@ class UpdateOpportunityCommand:
     location: str | _UnsetType = UNSET
     next_action: str | None | _UnsetType = UNSET
     next_action_due: date | None | _UnsetType = UNSET
+    score: Score | None | _UnsetType = UNSET
     contacts: tuple[Contact, ...] | _UnsetType = UNSET
     application_qa: tuple[ApplicationQA, ...] | _UnsetType = UNSET
 
@@ -687,6 +696,7 @@ class UpdateOpportunityUseCase:
 
     def execute(self, command: UpdateOpportunityCommand) -> OpportunityView:
         today = self._today_provider()
+        now_iso = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         def _apply(
             opportunities: list[Opportunity],
@@ -731,6 +741,15 @@ class UpdateOpportunityUseCase:
                             opp.next_action_due
                             if isinstance(command.next_action_due, _UnsetType)
                             else command.next_action_due
+                        ),
+                        score=(
+                            opp.score
+                            if isinstance(command.score, _UnsetType)
+                            else (
+                                replace(command.score, scored_at=command.score.scored_at or now_iso)
+                                if command.score is not None
+                                else None
+                            )
                         ),
                         contacts=(
                             opp.contacts
