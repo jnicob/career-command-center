@@ -676,5 +676,26 @@ describe("Career Command Center tracer slice UI", () => {
     expect(await screen.findByText("Pipeline Insights & AI Assistant Sync")).toBeInTheDocument();
     expect(await screen.findByText("Budget freeze")).toBeInTheDocument();
     expect(screen.getByText(/sync job emails/i)).toBeInTheDocument();
+    expect(screen.getByText(/discover job leads from email alerts/i)).toBeInTheDocument();
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    // Customize lookback window & toggle a portal chip, then copy discovery prompt
+    await user.selectOptions(screen.getByLabelText(/email lookback window/i), "14");
+    await user.click(screen.getByRole("button", { name: "Computrabajo" })); // toggle off
+    await user.click(screen.getByRole("button", { name: "Computrabajo" })); // toggle back on
+    await user.click(screen.getByRole("button", { name: /copy discovery prompt/i }));
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copiedPrompt = String(writeText.mock.calls[0]?.[0] ?? "");
+    expect(copiedPrompt).toContain("14");
+    expect(copiedPrompt).toContain("LinkedIn");
+    expect(copiedPrompt).toContain("InfoJobs");
+    expect(copiedPrompt).toContain("Computrabajo");
+    expect(copiedPrompt).toContain("career-assistant-sync");
   });
 });

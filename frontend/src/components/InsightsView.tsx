@@ -7,6 +7,7 @@ import {
   Copy,
   Mail,
   PlusCircle,
+  Search,
   Sparkles,
 } from "lucide-react";
 import { useState } from "react";
@@ -21,9 +22,62 @@ export interface InsightsViewProps {
   readonly onOpenDetail: (opportunityId: string) => void;
 }
 
+const JOB_PORTALS = [
+  "LinkedIn",
+  "InfoJobs",
+  "Computrabajo",
+  "Indeed",
+  "Glassdoor",
+  "Tecnoempleo",
+] as const;
+
+type JobPortal = (typeof JOB_PORTALS)[number];
+
+const LOOKBACK_DAY_OPTIONS = [3, 7, 14, 30] as const;
+
+function buildDiscoverLeadsPrompt(
+  locale: "en" | "es",
+  lookbackDays: number,
+  selectedPortals: readonly JobPortal[],
+): string {
+  const portalsText =
+    selectedPortals.length > 0
+      ? selectedPortals.join(", ")
+      : JOB_PORTALS.join(", ");
+
+  if (locale === "es") {
+    return [
+      "Usa la skill `career-assistant-sync` contra mi instancia local de Career Command Center en `http://127.0.0.1:8000`.",
+      "1. Lee mis candidaturas actuales (`GET http://127.0.0.1:8000/api/opportunities?limit=500`) y mi banco de evidencias (`GET http://127.0.0.1:8000/api/evidence`) para conocer mi perfil y evitar duplicados.",
+      `2. Busca en mi Gmail correos de los últimos ${lookbackDays} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`,
+      "3. Extrae las oportunidades relevantes que todavía NO existan en mi historial y muéstrame una tabla numerada con: `#`, `Portal`, `Empresa`, `Rol`, `Ubicación / Modalidad`, `Fecha del correo`, `Encaje rápido` y el **link directo clicable** para abrir el detalle de la oferta.",
+      "4. NO ejecutes ningún `POST` ni `PATCH` todavía. Espera a que yo te indique cuáles quiero guardar como `saved` o te pegue el detalle completo de una o más ofertas para valorarlas (puntuación 0-100 con desglose) y añadirlas al historial con `source: \"assistant_sync\"`.",
+    ].join("\n");
+  }
+
+  return [
+    "Use the `career-assistant-sync` skill against my local Career Command Center API at `http://127.0.0.1:8000`.",
+    "1. Fetch my tracked applications (`GET http://127.0.0.1:8000/api/opportunities?limit=500`) and verified evidence (`GET http://127.0.0.1:8000/api/evidence`) to understand my target profile and avoid duplicates.",
+    `2. Search my Gmail for job-alert emails, recommended postings, and recruiter outreach from the last ${lookbackDays} days (focusing on: ${portalsText}).`,
+    "3. Extract relevant opportunities not already in my tracker and present a numbered shortlist table with: `#`, `Portal`, `Company`, `Role`, `Location / Modality`, `Email Date`, `Quick Fit Note`, and a **direct clickable link** to open each posting detail.",
+    "4. Do NOT send any `POST` or `PATCH` yet. Wait for me to either paste the full posting detail of selected link(s) so you can score them (0-100 with 5-dimension breakdown) and save them with `source: \"assistant_sync\"`, or confirm which leads to save immediately as `stage: \"saved\"`.",
+  ].join("\n");
+}
+
 function buildAssistantPrompts(locale: "en" | "es") {
   if (locale === "es") {
     return [
+      {
+        id: "add-offer",
+        icon: PlusCircle,
+        prompt: [
+          "Usa la skill `career-assistant-sync` contra `http://127.0.0.1:8000`.",
+          "Te pego el link y/o detalle completo de una oferta de empleo. Comprueba si ya existe en `GET /api/opportunities`, evalúa encaje contra `GET /api/evidence`, calcula una puntuación 0-100 (`total`, `experience`, `stack`, `seniority`, `conditions`, `strategic_interest`), propón `profile_focus`, `cv_variant` y resumen, y tras mi confirmación guárdala con `POST /api/opportunities` (o enriquece la existente con `PATCH /api/opportunities/{id}`) usando `source: \"assistant_sync\"`.",
+          "",
+          "URL de la oferta: [PEGA AQUÍ LA URL]",
+          "Detalle de la oferta: [PEGA AQUÍ LA DESCRIPCIÓN COMPLETA]",
+        ].join("\n"),
+      },
       {
         id: "email-sync",
         icon: Mail,
@@ -33,16 +87,6 @@ function buildAssistantPrompts(locale: "en" | "es") {
           "2. Busca en mi Gmail correos de los últimos 14 días relacionados con procesos de selección (confirmaciones, rechazos, invitaciones a entrevista o pausas).",
           "3. Muéstrame primero una tabla con los cambios propuestos (empresa, estado actual -> nuevo estado, comentario, evidencia del correo) y NO ejecutes ningún POST/PATCH hasta mi confirmación explícita.",
           "4. Tras mi OK, aplica cada cambio usando `PATCH /api/opportunities/{id}/stage` con `source: \"assistant_sync\"` o `POST /api/opportunities`.",
-        ].join("\n"),
-      },
-      {
-        id: "add-offer",
-        icon: PlusCircle,
-        prompt: [
-          "Usa la skill `career-assistant-sync` contra `http://127.0.0.1:8000`.",
-          "Voy a pegarte la URL o descripción de una oferta de empleo. Comprueba si ya existe en `GET /api/opportunities`, evalúa encaje contra `GET /api/evidence`, propón `profile_focus`, `cv_variant` y resumen, y tras mi OK créala vía `POST /api/opportunities` con `source: \"assistant_sync\"`.",
-          "",
-          "Oferta a evaluar: [PEGA AQUÍ LA URL O TEXTO]",
         ].join("\n"),
       },
       {
@@ -61,6 +105,17 @@ function buildAssistantPrompts(locale: "en" | "es") {
 
   return [
     {
+      id: "add-offer",
+      icon: PlusCircle,
+      prompt: [
+        "Use the `career-assistant-sync` skill against `http://127.0.0.1:8000`.",
+        "I am pasting the link and/or full job description below. Check duplicates via `GET /api/opportunities`, evaluate fit against `GET /api/evidence`, compute a 0-100 score (`total`, `experience`, `stack`, `seniority`, `conditions`, `strategic_interest`), recommend `profile_focus`, `cv_variant`, and summary, and after my approval save it via `POST /api/opportunities` (or update an existing `saved` record via `PATCH /api/opportunities/{id}`) with `source: \"assistant_sync\"`.",
+        "",
+        "Posting URL: [PASTE URL HERE]",
+        "Posting detail: [PASTE FULL DESCRIPTION HERE]",
+      ].join("\n"),
+    },
+    {
       id: "email-sync",
       icon: Mail,
       prompt: [
@@ -69,16 +124,6 @@ function buildAssistantPrompts(locale: "en" | "es") {
         "2. Search my Gmail for job-application emails from the last 14 days (confirmations, rejections, interview invites, or pauses).",
         "3. Show me a proposal table first (company, current stage -> proposed stage, comment, email evidence) and do NOT execute any POST/PATCH until I explicitly approve.",
         "4. After my OK, apply approved changes via `PATCH /api/opportunities/{id}/stage` with `source: \"assistant_sync\"` or `POST /api/opportunities`.",
-      ].join("\n"),
-    },
-    {
-      id: "add-offer",
-      icon: PlusCircle,
-      prompt: [
-        "Use the `career-assistant-sync` skill against `http://127.0.0.1:8000`.",
-        "I will paste a job posting URL or description. Check for duplicates via `GET /api/opportunities`, evaluate fit against `GET /api/evidence`, propose `profile_focus`, `cv_variant`, and summary, and after my approval create it via `POST /api/opportunities` with `source: \"assistant_sync\"`.",
-        "",
-        "Posting to evaluate: [PASTE URL OR TEXT HERE]",
       ].join("\n"),
     },
     {
@@ -98,10 +143,19 @@ function buildAssistantPrompts(locale: "en" | "es") {
 export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
   const { locale, t } = useLocale();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [lookbackDays, setLookbackDays] = useState<number>(7);
+  const [selectedPortals, setSelectedPortals] = useState<JobPortal[]>([...JOB_PORTALS]);
   const insightsQuery = useQuery(pipelineInsightsQueryOptions());
   const data = insightsQuery.data;
 
   const prompts = buildAssistantPrompts(locale);
+  const discoveryPrompt = buildDiscoverLeadsPrompt(locale, lookbackDays, selectedPortals);
+
+  const togglePortal = (portal: JobPortal) => {
+    setSelectedPortals((prev) =>
+      prev.includes(portal) ? prev.filter((item) => item !== portal) : [...prev, portal],
+    );
+  };
 
   const handleCopyPrompt = async (id: string, text: string) => {
     try {
@@ -143,7 +197,77 @@ export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
         </div>
         <p className="mt-1 text-xs text-slate-600">{t("assistantPromptsHint")}</p>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {/* Interactive Email Opportunity Discovery Card */}
+          <div className="flex flex-col justify-between rounded-lg border border-sky-300 bg-sky-50/40 p-3.5">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                <Search aria-hidden="true" className="h-4 w-4 text-sky-700" />
+                <span>{t("promptDiscoverLeadsTitle")}</span>
+              </div>
+              <p className="mt-1.5 text-xs text-slate-600">{t("promptDiscoverLeadsDesc")}</p>
+
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                  <span>{t("promptDiscoverLookbackLabel")}</span>
+                  <select
+                    aria-label={t("promptDiscoverLookbackLabel")}
+                    value={lookbackDays}
+                    onChange={(event) => setLookbackDays(Number(event.target.value))}
+                    className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+                  >
+                    {LOOKBACK_DAY_OPTIONS.map((days) => (
+                      <option key={days} value={days}>
+                        {t("promptDiscoverDaysOption").replace("{days}", String(days))}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="mt-2" role="group" aria-label={t("promptDiscoverPortalsLabel")}>
+                <div className="flex flex-wrap gap-1.5">
+                  {JOB_PORTALS.map((portal) => {
+                    const active = selectedPortals.includes(portal);
+                    return (
+                      <button
+                        key={portal}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => togglePortal(portal)}
+                        className={[
+                          "cursor-pointer rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700",
+                          active
+                            ? "border-sky-700 bg-sky-700 text-white"
+                            : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100",
+                        ].join(" ")}
+                      >
+                        {portal}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyPrompt("discover-email-leads", discoveryPrompt)}
+              className="mt-3 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-150 hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+            >
+              {copiedId === "discover-email-leads" ? (
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+              ) : (
+                <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {copiedId === "discover-email-leads"
+                  ? t("copiedPromptButton")
+                  : t("copyDiscoveryPromptButton")}
+              </span>
+            </button>
+          </div>
+
           {prompts.map((item) => {
             const Icon = item.icon;
             const meta = promptMeta[item.id];

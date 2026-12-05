@@ -106,6 +106,16 @@ class ScoreDTO(BaseModel):
     scored_at: str | None
 
 
+class ScoreInputDTO(BaseModel):
+    total: int | float | None = Field(default=None, ge=0, le=100)
+    experience: int | float | None = Field(default=None, ge=0, le=100)
+    stack: int | float | None = Field(default=None, ge=0, le=100)
+    seniority: int | float | None = Field(default=None, ge=0, le=100)
+    conditions: int | float | None = Field(default=None, ge=0, le=100)
+    strategic_interest: int | float | None = Field(default=None, ge=0, le=100)
+    scored_at: str | None = None
+
+
 class OpportunitySummaryDTO(BaseModel):
     id: str
     dedupe_key: str
@@ -374,6 +384,7 @@ class CreateOpportunityRequestDTO(BaseModel):
     next_action: str | None = None
     next_action_due: date | None = None
     private_notes: str | None = None
+    score: ScoreInputDTO | None = None
     application_qa: list[ApplicationQADTO] = Field(default_factory=list)
 
     @field_validator("company", "role")
@@ -397,6 +408,7 @@ class UpdateOpportunityRequestDTO(BaseModel):
     location: str | None = None
     next_action: str | None = None
     next_action_due: date | None = None
+    score: ScoreInputDTO | None = None
     contacts: list[ContactDTO] | None = None
     application_qa: list[ApplicationQADTO] | None = None
 
