@@ -18,7 +18,7 @@ export interface FilterBarProps {
   readonly dateTo: string;
   readonly onDateFromChange: (value: string) => void;
   readonly onDateToChange: (value: string) => void;
-  readonly hasActiveFilters: boolean;
+  readonly activeFilterSummaries: readonly string[];
   readonly onClearFilters: () => void;
 }
 
@@ -38,15 +38,17 @@ export function FilterBar({
   dateTo,
   onDateFromChange,
   onDateToChange,
-  hasActiveFilters,
+  activeFilterSummaries,
   onClearFilters,
 }: FilterBarProps) {
   const { t } = useLocale();
+  const activeFilterCount = activeFilterSummaries.length;
+  const hasActiveFilters = activeFilterCount > 0;
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3.5">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-56 flex-1">
+        <div className="min-w-44 flex-1">
           <label
             htmlFor="opportunity-search"
             className="block text-xs font-semibold text-slate-700"
@@ -183,16 +185,52 @@ export function FilterBar({
           </span>
         </button>
 
-        {hasActiveFilters && (
+        <div className="group relative shrink-0">
           <button
             type="button"
+            disabled={!hasActiveFilters}
+            aria-describedby="active-filters-tooltip"
             onClick={onClearFilters}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-800 transition-colors duration-150 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none"
+            className={[
+              "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 motion-reduce:transition-none",
+              hasActiveFilters
+                ? "cursor-pointer border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100"
+                : "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400",
+            ].join(" ")}
           >
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />
             <span>{t("clearFilters")}</span>
+            <span
+              className={[
+                "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.25 text-xs tabular-nums",
+                hasActiveFilters
+                  ? "bg-sky-700 text-white"
+                  : "bg-slate-200/80 text-slate-500",
+              ].join(" ")}
+            >
+              {activeFilterCount}
+            </span>
           </button>
-        )}
+
+          <div
+            id="active-filters-tooltip"
+            role="tooltip"
+            className="pointer-events-none absolute right-0 bottom-full z-20 mb-2 w-64 rounded-lg bg-slate-900 px-3 py-2 text-xs text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+          >
+            <p className="font-semibold text-slate-100">
+              {t("activeFiltersTooltipHeading")} ({activeFilterCount})
+            </p>
+            {hasActiveFilters ? (
+              <ul className="mt-1 space-y-0.5 text-[11px] text-slate-200">
+                {activeFilterSummaries.map((item) => (
+                  <li key={item}>• {item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1 text-[11px] text-slate-300">{t("noActiveFilters")}</p>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -47,7 +47,7 @@ const PAGE_LIMIT = 100;
 type ActiveTab = "pipeline" | "qa" | "prep" | "insights";
 
 export function App() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [cursorHistory, setCursorHistory] = useState<readonly (string | null)[]>([null]);
   const [selectedStages, setSelectedStages] = useState<readonly StageCode[]>([]);
   const [selectedGroups, setSelectedGroups] = useState<readonly StageGroup[]>([]);
@@ -113,16 +113,30 @@ export function App() {
   const error = stagesQuery.error ?? opportunitiesQuery.error;
   const data = opportunitiesQuery.data;
 
-  const hasActiveFilters =
-    selectedStages.length > 0 ||
-    selectedGroups.length > 0 ||
-    searchInput.trim().length > 0 ||
-    profileFocus.length > 0 ||
-    source.length > 0 ||
-    hasReminder ||
-    staleOnly ||
-    dateFrom.length > 0 ||
-    dateTo.length > 0;
+  const groupLabels: Record<StageGroup, string> = {
+    active: t("kpiActive"),
+    waiting: t("kpiWaiting"),
+    pre_apply: t("kpiPreApply"),
+    closed: t("kpiClosed"),
+  };
+
+  const activeFilterSummaries: string[] = [
+    ...selectedGroups.map((group) => `${t("filterGroupLabel")}: ${groupLabels[group]}`),
+    ...selectedStages.map((code) => {
+      const def = stageByCode.get(code);
+      const label = def ? (locale === "es" ? def.labelEs : def.labelEn) : code;
+      return `${t("filterStageLabel")}: ${label}`;
+    }),
+    ...(searchInput.trim().length > 0
+      ? [`${t("filterSearchLabel")}: "${searchInput.trim()}"`]
+      : []),
+    ...(profileFocus.length > 0 ? [`${t("filterFocusLabel")}: ${profileFocus}`] : []),
+    ...(source.length > 0 ? [`${t("filterSourceLabel")}: ${source}`] : []),
+    ...(hasReminder ? [t("filterRemindersOnly")] : []),
+    ...(staleOnly ? [t("staleCounter")] : []),
+    ...(dateFrom.length > 0 ? [`${t("filterDateFrom")}: ${dateFrom}`] : []),
+    ...(dateTo.length > 0 ? [`${t("filterDateTo")}: ${dateTo}`] : []),
+  ];
 
   const handleToggleStage = (stage: StageCode) => {
     resetPagination();
@@ -479,7 +493,7 @@ export function App() {
                 resetPagination();
                 setDateTo(value);
               }}
-              hasActiveFilters={hasActiveFilters}
+              activeFilterSummaries={activeFilterSummaries}
               onClearFilters={handleClearFilters}
             />
 

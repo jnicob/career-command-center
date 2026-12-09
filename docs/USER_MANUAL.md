@@ -70,6 +70,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 ### Stage Filter Strip (Counters, Stage Guide & 1-Click Filtering)
 - Every stage pill shows its **icon, localized label, and live count** across your dataset (hover any pill to see its usage hint).
 - By default, only stages with **count > 0** are shown to keep the workspace focused. Click **Show all 15 stages** (**Mostrar los 15 estados**) to inspect zero-count stages at any time.
+- Hover or focus **Filter by Stage** (**Filtrar por estado**) to view a compact tooltip explaining multi-select stage filtering and the stage guide without cluttering the dashboard.
 - Click **Stage guide** (**Guía de estados**) to expand a quick bilingual reference explaining when to use each of the 15 stages.
 - Click one or more stage pills to filter the opportunities list immediately (click again to deselect).
 - Click the **30d+ no response** pill (when > 0) to isolate stale applications in `applied` or `viewed`.
@@ -79,7 +80,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 - **Profile Focus & Source:** filter by any `profile_focus` or `source` present in your tracker.
 - **Date Range (`From` / `To`):** filter by application date (falling back to `last_activity_at`).
 - **Reminders toggle:** show only opportunities with an active `next_action` or `next_action_due`.
-- **Clear filters:** appears whenever any filter is active to reset the view in one click.
+- **Clear filters (fixed slot + active counter):** stays anchored in a fixed position (preventing table layout shifts) with a live badge showing the count of applied filters; hover or focus the button to inspect the exact list of currently applied filters, and click to reset in one step.
 
 ### Official 15-Stage Reference
 
@@ -167,7 +168,7 @@ Switch to the **Interview Prep** (**Prep. Entrevistas**) tab — or click **Prac
 
 Switch to the **Insights & AI** (**Insights e IA**) tab to combine deterministic funnel analytics with external AI assistants (Antigravity, Codex, Claude Code):
 - **One-Click Assistant Prompts (4 workflows):** Copy bilingual prompts pre-wired for the versioned `.agents/skills/career-assistant-sync/SKILL.md` skill directly against the local REST API (`http://127.0.0.1:8000/api/*`):
-  1. **Discover Job Leads from Email Alerts:** Configure lookback days (`3d`–`30d`) and toggle target job boards (`LinkedIn`, `InfoJobs`, `Computrabajo`, `Indeed`, `Glassdoor`, `Tecnoempleo`) to scan recent alert emails, deduplicate against your tracker, and get a shortlist table with direct clickable links to open each posting detail.
+  1. **Discover Job Leads from Email Alerts:** Configure the email search scope (**Unread emails only** / `is:unread`, or `3d`–`30d`) and toggle target job boards (`LinkedIn`, `InfoJobs`, `Computrabajo`, `Indeed`, `Glassdoor`, `Tecnoempleo`) to scan alert emails, deduplicate against your tracker, and get a shortlist table with direct clickable links to open each posting detail.
   2. **Evaluate & Add Pasted Posting:** Paste the full job description after opening a link to compute a validated `0–100` fit score (plus 5-dimension breakdown), recommend `profile_focus` and `cv_variant`, and persist it via `POST /api/opportunities` or enrich an existing `saved` lead via `PATCH /api/opportunities/{id}`.
   3. **Sync Job Status Emails:** Detect application confirmations, interview invites, rejections, and pauses from recent emails and apply only approved stage transitions (`PATCH /api/opportunities/{id}/stage`).
   4. **Draft Application Form Answers:** Ground screening Q&A drafts in `GET /api/qa` and `GET /api/evidence` and save approved entries via `POST /api/opportunities/{id}/qa`.

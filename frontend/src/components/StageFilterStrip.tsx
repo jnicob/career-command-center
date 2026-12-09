@@ -1,4 +1,4 @@
-import { ClockAlert, HelpCircle } from "lucide-react";
+import { ClockAlert, HelpCircle, Info } from "lucide-react";
 import { useState } from "react";
 
 import type { StageCode, StageDefinition } from "../api/schemas";
@@ -51,12 +51,26 @@ export function StageFilterStrip({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2
-            id="stage-catalog-heading"
-            className="text-xs font-semibold tracking-wide text-slate-700 uppercase"
+          <div
+            tabIndex={0}
+            aria-describedby="stage-filter-hint-tooltip"
+            className="group relative inline-flex cursor-help items-center gap-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
           >
-            {t("stageCatalogHeading")}
-          </h2>
+            <h2
+              id="stage-catalog-heading"
+              className="text-xs font-semibold tracking-wide text-slate-700 uppercase"
+            >
+              {t("stageCatalogHeading")}
+            </h2>
+            <Info aria-hidden="true" className="h-3.5 w-3.5 text-slate-400 group-hover:text-sky-700" />
+            <span
+              id="stage-filter-hint-tooltip"
+              role="tooltip"
+              className="pointer-events-none absolute top-full left-0 z-20 mt-1.5 w-72 rounded-lg bg-slate-900 px-3 py-2 text-xs font-normal leading-relaxed text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+            >
+              {t("stageGuideHint")}
+            </span>
+          </div>
           {(hiddenZeroCount > 0 || showAllStages) && (
             <button
               type="button"
@@ -109,8 +123,6 @@ export function StageFilterStrip({
           </div>
         )}
       </div>
-
-      <p className="mt-1.5 text-xs text-slate-600">{t("stageGuideHint")}</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
         {visibleStages.map((stage) => {

@@ -33,11 +33,13 @@ const JOB_PORTALS = [
 
 type JobPortal = (typeof JOB_PORTALS)[number];
 
-const LOOKBACK_DAY_OPTIONS = [3, 7, 14, 30] as const;
+const EMAIL_SCOPE_OPTIONS = ["unread", "3", "7", "14", "30"] as const;
+
+type EmailScope = (typeof EMAIL_SCOPE_OPTIONS)[number];
 
 function buildDiscoverLeadsPrompt(
   locale: "en" | "es",
-  lookbackDays: number,
+  emailScope: EmailScope,
   selectedPortals: readonly JobPortal[],
 ): string {
   const portalsText =
@@ -46,19 +48,28 @@ function buildDiscoverLeadsPrompt(
       : JOB_PORTALS.join(", ");
 
   if (locale === "es") {
+    const scopeLine =
+      emailScope === "unread"
+        ? `2. Busca en mi Gmail correos **no leídos** (\`is:unread\`) con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`
+        : `2. Busca en mi Gmail correos de los últimos ${emailScope} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`;
     return [
       "Usa la skill `career-assistant-sync` contra mi instancia local de Career Command Center en `http://127.0.0.1:8000`.",
       "1. Lee mis candidaturas actuales (`GET http://127.0.0.1:8000/api/opportunities?limit=500`) y mi banco de evidencias (`GET http://127.0.0.1:8000/api/evidence`) para conocer mi perfil y evitar duplicados.",
-      `2. Busca en mi Gmail correos de los últimos ${lookbackDays} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`,
+      scopeLine,
       "3. Extrae las oportunidades relevantes que todavía NO existan en mi historial y muéstrame una tabla numerada con: `#`, `Portal`, `Empresa`, `Rol`, `Ubicación / Modalidad`, `Fecha del correo`, `Encaje rápido` y el **link directo clicable** para abrir el detalle de la oferta.",
       "4. NO ejecutes ningún `POST` ni `PATCH` todavía. Espera a que yo te indique cuáles quiero guardar como `saved` o te pegue el detalle completo de una o más ofertas para valorarlas (puntuación 0-100 con desglose) y añadirlas al historial con `source: \"assistant_sync\"`.",
     ].join("\n");
   }
 
+  const scopeLineEn =
+    emailScope === "unread"
+      ? `2. Search my Gmail for **unread** (\`is:unread\`) job-alert emails, recommended postings, and recruiter outreach (focusing on: ${portalsText}).`
+      : `2. Search my Gmail for job-alert emails, recommended postings, and recruiter outreach from the last ${emailScope} days (focusing on: ${portalsText}).`;
+
   return [
     "Use the `career-assistant-sync` skill against my local Career Command Center API at `http://127.0.0.1:8000`.",
     "1. Fetch my tracked applications (`GET http://127.0.0.1:8000/api/opportunities?limit=500`) and verified evidence (`GET http://127.0.0.1:8000/api/evidence`) to understand my target profile and avoid duplicates.",
-    `2. Search my Gmail for job-alert emails, recommended postings, and recruiter outreach from the last ${lookbackDays} days (focusing on: ${portalsText}).`,
+    scopeLineEn,
     "3. Extract relevant opportunities not already in my tracker and present a numbered shortlist table with: `#`, `Portal`, `Company`, `Role`, `Location / Modality`, `Email Date`, `Quick Fit Note`, and a **direct clickable link** to open each posting detail.",
     "4. Do NOT send any `POST` or `PATCH` yet. Wait for me to either paste the full posting detail of selected link(s) so you can score them (0-100 with 5-dimension breakdown) and save them with `source: \"assistant_sync\"`, or confirm which leads to save immediately as `stage: \"saved\"`.",
   ].join("\n");
@@ -143,15 +154,16 @@ function buildAssistantPrompts(locale: "en" | "es") {
 export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
   const { locale, t } = useLocale();
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [lookbackDays, setLookbackDays] = useState<number>(7);
+  const [emailScope, setEmailScope] = useState<EmailScope>("7");
   const [selectedPortals, setSelectedPortals] = useState<JobPortal[]>([...JOB_PORTALS]);
   const insightsQuery = useQuery(pipelineInsightsQueryOptions());
   const data = insightsQuery.data;
 
   const prompts = buildAssistantPrompts(locale);
-  const discoveryPrompt = buildDiscoverLeadsPrompt(locale, lookbackDays, selectedPortals);
+  const discoveryPrompt = buildDiscoverLeadsPrompt(locale, emailScope, selectedPortals);
 
   const togglePortal = (portal: JobPortal) => {
+    setCopiedId((prev) => (prev === "discover-email-leads" ? null : prev));
     setSelectedPortals((prev) =>
       prev.includes(portal) ? prev.filter((item) => item !== portal) : [...prev, portal],
     );
@@ -212,13 +224,18 @@ export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
                   <span>{t("promptDiscoverLookbackLabel")}</span>
                   <select
                     aria-label={t("promptDiscoverLookbackLabel")}
-                    value={lookbackDays}
-                    onChange={(event) => setLookbackDays(Number(event.target.value))}
+                    value={emailScope}
+                    onChange={(event) => {
+                      setCopiedId((prev) => (prev === "discover-email-leads" ? null : prev));
+                      setEmailScope(event.target.value as EmailScope);
+                    }}
                     className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                   >
-                    {LOOKBACK_DAY_OPTIONS.map((days) => (
-                      <option key={days} value={days}>
-                        {t("promptDiscoverDaysOption").replace("{days}", String(days))}
+                    {EMAIL_SCOPE_OPTIONS.map((scopeOption) => (
+                      <option key={scopeOption} value={scopeOption}>
+                        {scopeOption === "unread"
+                          ? t("promptDiscoverUnreadOption")
+                          : t("promptDiscoverDaysOption").replace("{days}", scopeOption)}
                       </option>
                     ))}
                   </select>

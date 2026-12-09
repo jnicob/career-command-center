@@ -1,21 +1,20 @@
 # STATUS — career-command-center
 
-Updated: 2026-12-05 · Branch: `feat/email-opportunity-discovery` (PR #12 ready against `main`)
+Updated: 2026-12-09 · Branch: `main` (PRs #1–#12 merged and live)
 
 ## Now
-- **PRs `#1`–`#11`** (MVP `FR-01`–`FR-12`, `NFR-01`–`NFR-06`, Codex audit hardening, Insights & AI tab, `career-assistant-sync` skill, MIT license & open-source docs) merged and live on `origin/main` (`8bd1350`).
-- **PR #12 (`feat/email-opportunity-discovery`):** adds Email Opportunity Discovery (LinkedIn, InfoJobs, Computrabajo, Indeed, Glassdoor, Tecnoempleo) with configurable lookback & portal chips in `InsightsView`, full 2-step discovery → paste-detail → score workflow in `.agents/skills/career-assistant-sync/SKILL.md`, and validated `score` (`0-100` + 5 dimensions) persistence on `POST /api/opportunities` and `PATCH /api/opportunities/{id}`.
+- **Full MVP (`FR-01`–`FR-12`, `NFR-01`–`NFR-06`) + Codex audit hardening + Insights & AI Hub + Email Opportunity Discovery + UX polish** merged and verified on `origin/main`.
+- **Latest shipped improvements (PR #12):**
+  - Validated `score` (`0–100` + 5 dimensions) persistence on `POST /api/opportunities` and `PATCH /api/opportunities/{id}`.
+  - Interactive **Discover Job Leads from Email Alerts** card in `Insights & AI` with **Unread emails only** (`is:unread`) or `3d/7d/14d/30d` scope + toggleable job-board chips (`LinkedIn`, `InfoJobs`, `Computrabajo`, `Indeed`, `Glassdoor`, `Tecnoempleo`), paired with `.agents/skills/career-assistant-sync/SKILL.md`.
+  - Zero-layout-shift fixed **Clear filters** slot with active filter counter + hover/focus tooltip listing applied filters, plus compact hover/focus tooltip on **Filter by Stage**.
 
 ## Done
-- Merged PRs `#10` and `#11` via fast-forward into `main` (`8bd1350`) and pruned merged branches.
-- Added validated `score` support to `CreateOpportunityUseCase` & `UpdateOpportunityUseCase` + API schemas (54 backend pytest tests passing).
-- Added interactive Email Lead Discovery card + updated Evaluate & Add prompt in `InsightsView.tsx` (5 suites / 19 frontend tests passing).
-- Updated `.agents/skills/career-assistant-sync/SKILL.md`, `docs/AI_INTEGRATION.md`, and `docs/USER_MANUAL.md`.
+- Merged PRs `#1`–`#12` via fast-forward into `main` (54 backend pytest tests + 5 frontend suites / 19 Vitest tests + `tsc --noEmit` + `vite build` + live `./scripts/dev.sh` smoke test verified).
 
 ## Next Action
-1. Run manual QA walkthrough across all dashboard features + live email lead discovery test with Antigravity (Gmail plugin) against `./scripts/dev.sh`.
-2. Merge PR #12 into `main` once validated.
-3. Future TODO (`FUT-01`): standalone embedded `AiProvider` (`openai_compatible` for DeepSeek/Kimi/Ollama + optional `codex_cli`) when self-contained AI mode is prioritized.
+1. Use the dashboard & `career-assistant-sync` skill in daily job-search loops (discover email alerts -> open link -> paste detail -> evaluate & persist with score -> sync status emails).
+2. Capture real-world workflow feedback and prioritize next post-MVP increments (e.g., saved-leads quick triage inbox, interview notes templates, or `FUT-01` standalone embedded `AiProvider` with DeepSeek/Kimi/Ollama + optional `codex_cli`).
 
 ## Sources of Truth
 - `docs/REQUIREMENTS.md` · `docs/USER_MANUAL.md` · `docs/AI_INTEGRATION.md` · `AGENTS.md` · `DECISIONS.md` · `data/sample/`

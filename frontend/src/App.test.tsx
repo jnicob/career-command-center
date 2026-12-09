@@ -283,6 +283,17 @@ describe("Career Command Center tracer slice UI", () => {
     renderApp();
 
     expect(await screen.findByText("Acme Health Tech")).toBeInTheDocument();
+    // Clear filters button stays mounted in a fixed slot (0 active, disabled) to avoid layout shift
+    const clearButton = screen.getByRole("button", { name: /clear filters/i });
+    expect(clearButton).toBeDisabled();
+    expect(clearButton).toHaveTextContent("0");
+
+    // Stage guide hint lives in a hover/focus tooltip on "Filter by Stage" rather than inline prose
+    const stageHeadingTooltip = screen.getByRole("tooltip", {
+      name: /click any stage pill to filter immediately/i,
+    });
+    expect(stageHeadingTooltip).toBeInTheDocument();
+
     // Zero-count stage "Saved" is hidden by default
     expect(screen.queryByRole("button", { name: /saved/i })).not.toBeInTheDocument();
 
@@ -298,6 +309,13 @@ describe("Career Command Center tracer slice UI", () => {
     await waitFor(() => {
       expect(screen.queryByText("Nimbus AI")).not.toBeInTheDocument();
     });
+    expect(clearButton).toBeEnabled();
+    expect(clearButton).toHaveTextContent("1");
+    expect(screen.getByText(/stage: technical \/ challenge/i)).toBeInTheDocument();
+
+    await user.click(clearButton);
+    expect(clearButton).toBeDisabled();
+    expect(clearButton).toHaveTextContent("0");
   });
 
   it("sorts by clicking column headers and updates aria-sort + API query params", async () => {
@@ -697,5 +715,12 @@ describe("Career Command Center tracer slice UI", () => {
     expect(copiedPrompt).toContain("InfoJobs");
     expect(copiedPrompt).toContain("Computrabajo");
     expect(copiedPrompt).toContain("career-assistant-sync");
+
+    // Switch lookback window to "Unread only" and copy again
+    await user.selectOptions(screen.getByLabelText(/email lookback window/i), "unread");
+    await user.click(screen.getByRole("button", { name: /copy discovery prompt/i }));
+    expect(writeText).toHaveBeenCalledTimes(2);
+    const unreadPrompt = String(writeText.mock.calls[1]?.[0] ?? "");
+    expect(unreadPrompt).toContain("is:unread");
   });
 });
