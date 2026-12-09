@@ -716,11 +716,12 @@ describe("Career Command Center tracer slice UI", () => {
     expect(copiedPrompt).toContain("Computrabajo");
     expect(copiedPrompt).toContain("career-assistant-sync");
 
-    // Switch lookback window to "Unread only" and copy again
-    await user.selectOptions(screen.getByLabelText(/email lookback window/i), "unread");
+    // Combine lookback window with independent "Unread emails only" checkbox and copy again
+    await user.click(screen.getByRole("checkbox", { name: /unread emails only/i }));
     await user.click(screen.getByRole("button", { name: /copy discovery prompt/i }));
     expect(writeText).toHaveBeenCalledTimes(2);
     const unreadPrompt = String(writeText.mock.calls[1]?.[0] ?? "");
+    expect(unreadPrompt).toContain("14");
     expect(unreadPrompt).toContain("is:unread");
   });
 });

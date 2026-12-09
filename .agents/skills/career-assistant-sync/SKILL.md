@@ -38,9 +38,9 @@ Use this workflow when the user wants to find **new potential opportunities** in
 
 1. Confirm `GET ${API_BASE_URL}/api/health` succeeds.
 2. Fetch `GET ${API_BASE_URL}/api/opportunities?limit=500` (to avoid duplicates) and `GET ${API_BASE_URL}/api/evidence` (to gauge quick profile fit).
-3. Search the user's connected email tool (e.g., Gmail plugin in Antigravity) over the requested window (default: last 7 days, or `is:unread` when the user asks for unread alerts only) using targeted queries for job boards and recruiter alerts:
-   - Example Gmail query (time window): `newer_than:7d (from:(linkedin OR infojobs OR computrabajo OR indeed OR glassdoor OR tecnoempleo) OR subject:("job alert" OR "alerta de empleo" OR "nuevas ofertas" OR "oportunidad" OR "vacante"))`
-   - Example Gmail query (unread only): `is:unread (from:(linkedin OR infojobs OR computrabajo OR indeed OR glassdoor OR tecnoempleo) OR subject:("job alert" OR "alerta de empleo" OR "nuevas ofertas" OR "oportunidad" OR "vacante"))`
+3. Search the user's connected email tool (e.g., Gmail plugin in Antigravity) over the requested window (default: last 7 days; optionally combined with `is:unread` when the user enables "Unread emails only") using targeted queries for job boards and recruiter alerts:
+   - Example Gmail query: `newer_than:7d (from:(linkedin OR infojobs OR computrabajo OR indeed OR glassdoor OR tecnoempleo) OR subject:("job alert" OR "alerta de empleo" OR "nuevas ofertas" OR "oportunidad" OR "vacante"))`
+   - Combined with unread filter: `newer_than:7d is:unread (from:(linkedin OR infojobs OR computrabajo OR indeed OR glassdoor OR tecnoempleo) OR subject:("job alert" OR "alerta de empleo" OR "nuevas ofertas" OR "oportunidad" OR "vacante"))`
 4. Parse individual job listings from alert digests and recruiter messages:
    - Extract **Portal**, **Company**, **Role**, **Location / Modality**, **Email Date**, and the **direct clickable URL** to view the posting detail (prefer canonical posting URLs like `https://www.linkedin.com/jobs/view/...`, `https://www.infojobs.net/...`, or the original email link if behind a portal redirect; never fabricate or truncate URLs).
    - Filter out listings already tracked in `GET /api/opportunities` (same company + role) and obvious mismatches.

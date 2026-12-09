@@ -33,13 +33,12 @@ const JOB_PORTALS = [
 
 type JobPortal = (typeof JOB_PORTALS)[number];
 
-const EMAIL_SCOPE_OPTIONS = ["unread", "3", "7", "14", "30"] as const;
-
-type EmailScope = (typeof EMAIL_SCOPE_OPTIONS)[number];
+const LOOKBACK_DAY_OPTIONS = [3, 7, 14, 30] as const;
 
 function buildDiscoverLeadsPrompt(
   locale: "en" | "es",
-  emailScope: EmailScope,
+  lookbackDays: number,
+  unreadOnly: boolean,
   selectedPortals: readonly JobPortal[],
 ): string {
   const portalsText =
@@ -48,10 +47,9 @@ function buildDiscoverLeadsPrompt(
       : JOB_PORTALS.join(", ");
 
   if (locale === "es") {
-    const scopeLine =
-      emailScope === "unread"
-        ? `2. Busca en mi Gmail correos **no leídos** (\`is:unread\`) con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`
-        : `2. Busca en mi Gmail correos de los últimos ${emailScope} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`;
+    const scopeLine = unreadOnly
+      ? `2. Busca en mi Gmail correos **no leídos** (\`is:unread\`) de los últimos ${lookbackDays} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`
+      : `2. Busca en mi Gmail correos de los últimos ${lookbackDays} días con alertas o recomendaciones de ofertas de empleo (especialmente de: ${portalsText}, o mensajes directos de recruiters).`;
     return [
       "Usa la skill `career-assistant-sync` contra mi instancia local de Career Command Center en `http://127.0.0.1:8000`.",
       "1. Lee mis candidaturas actuales (`GET http://127.0.0.1:8000/api/opportunities?limit=500`) y mi banco de evidencias (`GET http://127.0.0.1:8000/api/evidence`) para conocer mi perfil y evitar duplicados.",
@@ -61,10 +59,9 @@ function buildDiscoverLeadsPrompt(
     ].join("\n");
   }
 
-  const scopeLineEn =
-    emailScope === "unread"
-      ? `2. Search my Gmail for **unread** (\`is:unread\`) job-alert emails, recommended postings, and recruiter outreach (focusing on: ${portalsText}).`
-      : `2. Search my Gmail for job-alert emails, recommended postings, and recruiter outreach from the last ${emailScope} days (focusing on: ${portalsText}).`;
+  const scopeLineEn = unreadOnly
+    ? `2. Search my Gmail for **unread** (\`is:unread\`) job-alert emails, recommended postings, and recruiter outreach from the last ${lookbackDays} days (focusing on: ${portalsText}).`
+    : `2. Search my Gmail for job-alert emails, recommended postings, and recruiter outreach from the last ${lookbackDays} days (focusing on: ${portalsText}).`;
 
   return [
     "Use the `career-assistant-sync` skill against my local Career Command Center API at `http://127.0.0.1:8000`.",
@@ -154,13 +151,19 @@ function buildAssistantPrompts(locale: "en" | "es") {
 export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
   const { locale, t } = useLocale();
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [emailScope, setEmailScope] = useState<EmailScope>("7");
+  const [lookbackDays, setLookbackDays] = useState<number>(7);
+  const [unreadOnly, setUnreadOnly] = useState<boolean>(false);
   const [selectedPortals, setSelectedPortals] = useState<JobPortal[]>([...JOB_PORTALS]);
   const insightsQuery = useQuery(pipelineInsightsQueryOptions());
   const data = insightsQuery.data;
 
   const prompts = buildAssistantPrompts(locale);
-  const discoveryPrompt = buildDiscoverLeadsPrompt(locale, emailScope, selectedPortals);
+  const discoveryPrompt = buildDiscoverLeadsPrompt(
+    locale,
+    lookbackDays,
+    unreadOnly,
+    selectedPortals,
+  );
 
   const togglePortal = (portal: JobPortal) => {
     setCopiedId((prev) => (prev === "discover-email-leads" ? null : prev));
@@ -219,26 +222,37 @@ export function InsightsView({ stageByCode, onOpenDetail }: InsightsViewProps) {
               </div>
               <p className="mt-1.5 text-xs text-slate-600">{t("promptDiscoverLeadsDesc")}</p>
 
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-3">
                 <label className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
                   <span>{t("promptDiscoverLookbackLabel")}</span>
                   <select
                     aria-label={t("promptDiscoverLookbackLabel")}
-                    value={emailScope}
+                    value={lookbackDays}
                     onChange={(event) => {
                       setCopiedId((prev) => (prev === "discover-email-leads" ? null : prev));
-                      setEmailScope(event.target.value as EmailScope);
+                      setLookbackDays(Number(event.target.value));
                     }}
                     className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                   >
-                    {EMAIL_SCOPE_OPTIONS.map((scopeOption) => (
-                      <option key={scopeOption} value={scopeOption}>
-                        {scopeOption === "unread"
-                          ? t("promptDiscoverUnreadOption")
-                          : t("promptDiscoverDaysOption").replace("{days}", scopeOption)}
+                    {LOOKBACK_DAY_OPTIONS.map((days) => (
+                      <option key={days} value={days}>
+                        {t("promptDiscoverDaysOption").replace("{days}", String(days))}
                       </option>
                     ))}
                   </select>
+                </label>
+
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={unreadOnly}
+                    onChange={(event) => {
+                      setCopiedId((prev) => (prev === "discover-email-leads" ? null : prev));
+                      setUnreadOnly(event.target.checked);
+                    }}
+                    className="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 text-sky-700 focus-visible:ring-2 focus-visible:ring-sky-700"
+                  />
+                  <span>{t("promptDiscoverUnreadOption")}</span>
                 </label>
               </div>
 
