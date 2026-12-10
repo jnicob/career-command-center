@@ -386,6 +386,10 @@ describe("Career Command Center tracer slice UI", () => {
     expect(screen.getByRole("dialog", { name: /update stage/i })).toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText(/target stage/i), "final");
+    const changeDateInput = screen.getByLabelText<HTMLInputElement>(/change date/i);
+    expect(changeDateInput.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await user.clear(changeDateInput);
+    await user.type(changeDateInput, "2026-12-03");
     await user.type(screen.getByLabelText(/comment/i), "Great technical round");
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 
@@ -394,6 +398,7 @@ describe("Career Command Center tracer slice UI", () => {
     });
     expect(patchBodies[0]?.to_stage).toBe("final");
     expect(patchBodies[0]?.comment).toBe("Great technical round");
+    expect(patchBodies[0]?.changed_at).toBe("2026-12-03");
   });
 
   it("opens detail drawer, creates a new opportunity, and searches global Q&A bank", async () => {

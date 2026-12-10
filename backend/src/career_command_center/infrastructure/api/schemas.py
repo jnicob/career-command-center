@@ -238,6 +238,7 @@ class StageTransitionRequestDTO(BaseModel):
     next_action: str | None = None
     next_action_due: date | None = None
     update_next_action: bool = False
+    changed_at: date | None = None
     source: str = "manual"
 
     @field_validator("source")

@@ -261,6 +261,7 @@ def create_app(
                 next_action=payload.next_action,
                 next_action_due=payload.next_action_due,
                 update_next_action=payload.update_next_action,
+                changed_at=payload.changed_at,
                 source=payload.source,
             )
         )

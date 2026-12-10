@@ -507,6 +507,55 @@ def test_create_and_patch_opportunity_accepts_validated_score(tmp_path: Path) ->
     assert bad_res.status_code == 422
 
 
+def test_api_supports_accent_insensitive_search_and_optional_stage_changed_at() -> None:
+    repo = InMemoryOfferRepository(
+        [
+            make_opportunity(
+                id="opp-solaris",
+                company="Soláris Técnica",
+                role="Programador full stack",
+                stage=Stage.APPLIED,
+                applied_at=date(2026, 11, 26),
+                last_activity_at=date(2026, 11, 26),
+            )
+        ]
+    )
+    app = create_app(
+        settings=_isolated_settings(),
+        repo=repo,
+        today_provider=lambda: date(2026, 12, 9),
+    )
+    client = TestClient(app)
+
+    search_res = client.get("/api/opportunities?q=solaris")
+    assert search_res.status_code == 200
+    assert [item["id"] for item in search_res.json()["items"]] == ["opp-solaris"]
+
+    patch_res = client.patch(
+        "/api/opportunities/opp-solaris/stage",
+        json={
+            "to_stage": "rejected",
+            "comment": "LinkedIn rejection email",
+            "changed_at": "2026-12-03",
+            "source": "assistant_sync",
+        },
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["last_activity_at"] == "2026-12-03"
+    assert patch_res.json()["days_since_activity"] == 6
+
+    detail_res = client.get("/api/opportunities/opp-solaris")
+    assert detail_res.status_code == 200
+    assert detail_res.json()["history"][-1]["at"] == "2026-12-03T12:00:00Z"
+
+    invalid_date = client.patch(
+        "/api/opportunities/opp-solaris/stage",
+        json={"to_stage": "rejected", "changed_at": "not-a-date"},
+    )
+    assert invalid_date.status_code == 422
+
+
+
 
 
 

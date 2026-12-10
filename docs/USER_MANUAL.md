@@ -36,7 +36,7 @@ npm install
 cd ..
 ```
 
-### Starting the App (One Command)
+### Starting & Stopping the App (One Command)
 
 ```bash
 ./scripts/dev.sh
@@ -46,7 +46,8 @@ make dev
 
 - **Frontend UI:** http://127.0.0.1:5173
 - **Backend API & OpenAPI docs:** http://127.0.0.1:8000/docs
-- Press `Ctrl+C` to stop both backend and frontend cleanly.
+- `make dev` automatically stops any previous or stale local backend/frontend process already using the configured ports (`API_PORT` / `FRONTEND_PORT`) before starting fresh.
+- Press `Ctrl+C` to stop both backend and frontend cleanly, or run `make down` (`./scripts/down.sh`) from another terminal to stop running local servers.
 
 ---
 
@@ -76,7 +77,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 - Click the **30d+ no response** pill (when > 0) to isolate stale applications in `applied` or `viewed`.
 
 ### Combinable Search & Filter Bar
-- **Instant Search:** filters across company, role, company summary, private notes, location, and next action (press `Esc` to clear).
+- **Instant Search (Accent-Insensitive):** filters across company, role, company summary, private notes, location, and next action ignoring accents and diacritics (e.g., searching `solaris` matches `Soláris`; also applies across Q&A Bank and STAR Evidence search; press `Esc` to clear).
 - **Profile Focus & Source:** filter by any `profile_focus` or `source` present in your tracker.
 - **Date Range (`From` / `To`):** filter by application date (falling back to `last_activity_at`).
 - **Reminders toggle:** show only opportunities with an active `next_action` or `next_action_due`.
@@ -122,7 +123,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 
 ### Updating an Opportunity's Stage (Audited Timeline)
 - Click **Stage** (**Estado**) on any row to open the **Update Stage** dialog (`Esc` or backdrop click to close).
-- Pick the new stage, add an optional comment, and update **Next action** + **Reminder due date**.
+- Pick the new stage, optionally edit the **Change date (optional)** (**Fecha del cambio (opcional)**, defaulted to today so you can backdate rejections or email updates accurately), add an optional comment, and update **Next action** + **Reminder due date**.
 - When transitioning to a closed stage (`rejected`, `withdrawn`, `closed`), extra fields appear to record **Rejection / closure reason** and **Learnings**.
 - Every transition atomically updates `tracker.yaml` (using an exclusive file lock) and appends an immutable entry to `history[]` with `source: "manual"`.
 
@@ -196,5 +197,5 @@ Switch to the **Insights & AI** (**Insights e IA**) tab to combine deterministic
 |---|---|
 | `Could not load opportunities` (`503 tracker_not_found`) | Verify `CAREER_DATA_DIR` in `.env` points to a directory containing `applications/tracker.yaml`, then click **Retry**. |
 | `Backend virtualenv not found` when running `./scripts/dev.sh` | Run `cd backend && uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"`. |
-| Port `8000` or `5173` already in use | Override `API_PORT` and `VITE_API_URL` in `.env`, or stop the conflicting local process. |
+| Port `8000` or `5173` already in use | Run `make down` (`./scripts/down.sh`) to stop any stale local server — `make dev` also runs this automatically before startup. To use custom ports, override `API_PORT`, `FRONTEND_PORT`, and `VITE_API_URL` in `.env`. |
 | Some rows have no link icon | Those entries have `official_url: null`, `source_urls: []`, and `company_url: null` in `tracker.yaml`. Click the company name to open the Opportunity Detail drawer and save a valid `http(s)` URL. |

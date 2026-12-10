@@ -523,6 +523,115 @@ def test_pipeline_insights_computes_priorities_rejections_conversion_and_data_ga
     assert insights.data_gaps.missing_url_ids == ("opp-overdue",)
 
 
+def test_search_ignores_accents_across_opportunities_qa_and_evidence() -> None:
+    from career_command_center.application.use_cases import ListEvidenceUseCase
+    from career_command_center.domain.evidence import EvidenceClaim
+
+    class _InMemoryEvidenceRepo:
+        def __init__(self, claims: list[EvidenceClaim]) -> None:
+            self._claims = claims
+
+        def list_claims(self) -> list[EvidenceClaim]:
+            return list(self._claims)
+
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="opp-solaris",
+                company="Soláris Técnica",
+                role="Desarrollador/a Full-Stack · IA Generativa",
+                location="Córdoba, España",
+                company_summary="Consultora tecnológica en ingeniería de plataformas",
+                application_qa=(
+                    ApplicationQA(
+                        question="¿Cuál es tu expectativa salarial?",
+                        answer="Entre 45k y 55k € en España",
+                        tags=("compensación",),
+                        asked_at="2026-12-01",
+                    ),
+                ),
+            ),
+        ]
+    )
+    list_uc = ListOpportunitiesUseCase(repo=repo, today_provider=lambda: date(2026, 12, 9))
+
+    assert [i.opportunity.id for i in list_uc.execute(filters=OpportunityFilters(q="sola")).items] == [
+        "opp-solaris"
+    ]
+    assert [i.opportunity.id for i in list_uc.execute(filters=OpportunityFilters(q="Soláris")).items] == [
+        "opp-solaris"
+    ]
+    assert [i.opportunity.id for i in list_uc.execute(filters=OpportunityFilters(q="cordoba")).items] == [
+        "opp-solaris"
+    ]
+    assert [i.opportunity.id for i in list_uc.execute(filters=OpportunityFilters(q="tecnologica")).items] == [
+        "opp-solaris"
+    ]
+
+    qa_uc = SearchApplicationQAUseCase(repo=repo)
+    assert qa_uc.execute(q="cual").total == 1
+    assert qa_uc.execute(company="solaris tecnica").total == 1
+    assert qa_uc.execute(tag="compensacion").total == 1
+
+    evidence_uc = ListEvidenceUseCase(
+        repo=_InMemoryEvidenceRepo(
+            [
+                EvidenceClaim(
+                    id="claim-1",
+                    claim="Arquitectura de plataformas de APIs en producción",
+                    result="Reducción del tiempo de integración",
+                    technologies=("Python",),
+                    classification="evidenciada",
+                    experience_id="exp-1",
+                    notes=None,
+                )
+            ]
+        )
+    )
+    assert evidence_uc.execute(q="produccion").total == 1
+    assert evidence_uc.execute(q="reduccion").total == 1
+
+
+def test_transition_stage_accepts_optional_changed_at_date_and_defaults_to_today() -> None:
+    repo = InMemoryOfferRepository(
+        opportunities=[
+            make_opportunity(
+                id="opp-1",
+                stage=Stage.APPLIED,
+                applied_at=date(2026, 11, 26),
+                last_activity_at=date(2026, 11, 26),
+            )
+        ]
+    )
+    uc = TransitionStageUseCase(repo=repo, today_provider=lambda: date(2026, 12, 9))
+
+    backdated = uc.execute(
+        TransitionStageCommand(
+            opportunity_id="opp-1",
+            to_stage=Stage.REJECTED,
+            comment="Rejection email received Dec 3",
+            changed_at=date(2026, 12, 3),
+            source="assistant_sync",
+        )
+    )
+    assert backdated.opportunity.stage == Stage.REJECTED
+    assert backdated.opportunity.last_activity_at == date(2026, 12, 3)
+    assert backdated.days_since_activity == 6
+    assert backdated.opportunity.history[-1].at == "2026-12-03T12:00:00Z"
+
+    default_today = uc.execute(
+        TransitionStageCommand(
+            opportunity_id="opp-1",
+            to_stage=Stage.RECRUITER,
+            comment="Reopened today",
+        )
+    )
+    assert default_today.opportunity.last_activity_at == date(2026, 12, 9)
+    assert default_today.days_since_activity == 0
+    assert default_today.opportunity.history[-1].at.startswith("2026-12-09T")
+
+
+
 
 
 

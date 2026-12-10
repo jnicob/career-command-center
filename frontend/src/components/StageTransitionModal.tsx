@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import type { StageTransitionPayload } from "../api/client";
 import type { OpportunitySummary, StageCode, StageDefinition } from "../api/schemas";
 import { useLocale } from "../i18n/LocaleContext";
+import { getLocalIsoDate } from "../utils/date";
 import { DialogShell } from "./DialogShell";
 
 const CLOSED_STAGES: ReadonlySet<StageCode> = new Set([
@@ -31,6 +32,7 @@ export function StageTransitionModal({
 }: StageTransitionModalProps) {
   const { locale, t } = useLocale();
   const [toStage, setToStage] = useState<StageCode>(opportunity.stage);
+  const [changedAt, setChangedAt] = useState(() => getLocalIsoDate());
   const [comment, setComment] = useState("");
   const [rejectionReason, setRejectionReason] = useState("");
   const [learnings, setLearnings] = useState("");
@@ -56,6 +58,7 @@ export function StageTransitionModal({
       nextAction,
       nextActionDue: nextActionDue || null,
       updateNextAction: true,
+      changedAt: changedAt || null,
     });
   };
 
@@ -88,32 +91,53 @@ export function StageTransitionModal({
       </div>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-        <div>
-          <label
-            htmlFor="transition-stage-select"
-            className="block text-xs font-semibold text-slate-700"
-          >
-            {t("stageModalNewStage")}
-          </label>
-          <select
-            id="transition-stage-select"
-            aria-describedby={stageHint ? "transition-stage-hint" : undefined}
-            value={toStage}
-            onChange={(event) => setToStage(event.target.value as StageCode)}
-            className="mt-1 w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
-          >
-            {stages.map((stage) => (
-              <option key={stage.code} value={stage.code}>
-                {locale === "es" ? stage.labelEs : stage.labelEn}
-              </option>
-            ))}
-          </select>
-          {stageHint && (
-            <p id="transition-stage-hint" className="mt-1 text-xs text-slate-600">
-              {stageHint}
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2">
+            <label
+              htmlFor="transition-stage-select"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              {t("stageModalNewStage")}
+            </label>
+            <select
+              id="transition-stage-select"
+              aria-describedby={stageHint ? "transition-stage-hint" : undefined}
+              value={toStage}
+              onChange={(event) => setToStage(event.target.value as StageCode)}
+              className="mt-1 w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
+            >
+              {stages.map((stage) => (
+                <option key={stage.code} value={stage.code}>
+                  {locale === "es" ? stage.labelEs : stage.labelEn}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label
+              htmlFor="transition-changed-at"
+              className="block text-xs font-semibold text-slate-700"
+            >
+              {t("stageModalChangedAt")}
+            </label>
+            <input
+              id="transition-changed-at"
+              type="date"
+              aria-describedby="transition-changed-at-hint"
+              value={changedAt}
+              onChange={(event) => setChangedAt(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
+            />
+            <p id="transition-changed-at-hint" className="mt-1 text-[11px] text-slate-500">
+              {t("stageModalChangedAtHint")}
             </p>
-          )}
+          </div>
         </div>
+        {stageHint && (
+          <p id="transition-stage-hint" className="-mt-1.5 text-xs text-slate-600">
+            {stageHint}
+          </p>
+        )}
 
         <div>
           <label

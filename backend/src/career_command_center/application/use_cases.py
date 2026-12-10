@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import Enum
 import re
+import unicodedata
 
 from career_command_center.application.ports import EvidenceRepository, OfferRepository
 from career_command_center.domain.errors import (
@@ -88,6 +89,11 @@ class GetStageCatalogUseCase:
         return list_stage_definitions()
 
 
+def _normalize_search_text(value: str) -> str:
+    decomposed = unicodedata.normalize("NFD", value)
+    return "".join(char for char in decomposed if unicodedata.category(char) != "Mn").casefold()
+
+
 def _matches_filters(view: OpportunityView, filters: OpportunityFilters) -> bool:
     opp = view.opportunity
 
@@ -117,20 +123,22 @@ def _matches_filters(view: OpportunityView, filters: OpportunityFilters) -> bool
             return False
 
     if filters.q:
-        needle = filters.q.strip().lower()
+        needle = _normalize_search_text(filters.q.strip())
         if needle:
-            haystack = " ".join(
-                part
-                for part in (
-                    opp.company,
-                    opp.role,
-                    opp.company_summary,
-                    opp.private_notes,
-                    opp.next_action,
-                    opp.location,
+            haystack = _normalize_search_text(
+                " ".join(
+                    part
+                    for part in (
+                        opp.company,
+                        opp.role,
+                        opp.company_summary,
+                        opp.private_notes,
+                        opp.next_action,
+                        opp.location,
+                    )
+                    if part
                 )
-                if part
-            ).lower()
+            )
             if needle not in haystack:
                 return False
 
@@ -296,6 +304,7 @@ class TransitionStageCommand:
     next_action: str | None = None
     next_action_due: date | None = None
     update_next_action: bool = False
+    changed_at: date | None = None
     source: str = "manual"
 
 
@@ -312,7 +321,12 @@ class TransitionStageUseCase:
 
     def execute(self, command: TransitionStageCommand) -> OpportunityView:
         today = self._today_provider()
-        now_iso = datetime.now(tz=UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        effective_date = command.changed_at or today
+        if command.changed_at is None or command.changed_at == today:
+            now_time = datetime.now(tz=UTC).strftime("%H:%M:%S")
+            at_iso = f"{today.isoformat()}T{now_time}Z"
+        else:
+            at_iso = f"{command.changed_at.isoformat()}T12:00:00Z"
 
         def _apply(
             opportunities: list[Opportunity],
@@ -323,8 +337,8 @@ class TransitionStageUseCase:
                 if opp.id == command.opportunity_id:
                     target = opp.transition_stage(
                         to_stage=command.to_stage,
-                        today=today,
-                        at_iso=now_iso,
+                        today=effective_date,
+                        at_iso=at_iso,
                         comment=command.comment,
                         event=command.event,
                         rejection_reason=command.rejection_reason,
@@ -809,9 +823,9 @@ class SearchApplicationQAUseCase:
     ) -> ApplicationQASearchResult:
         all_tags: set[str] = set()
         matches: list[ApplicationQASearchItem] = []
-        needle = q.strip().lower() if q else ""
-        tag_filter = tag.strip().lower() if tag else ""
-        company_filter = company.strip().lower() if company else ""
+        needle = _normalize_search_text(q.strip()) if q else ""
+        tag_filter = _normalize_search_text(tag.strip()) if tag else ""
+        company_filter = _normalize_search_text(company.strip()) if company else ""
 
         for opp in self._repo.list_all():
             for qa in opp.application_qa:
@@ -819,14 +833,18 @@ class SearchApplicationQAUseCase:
                     if t.strip():
                         all_tags.add(t.strip().lower())
 
-                if tag_filter and tag_filter not in {t.strip().lower() for t in qa.tags}:
+                if tag_filter and tag_filter not in {
+                    _normalize_search_text(t.strip()) for t in qa.tags
+                }:
                     continue
-                if company_filter and company_filter not in opp.company.lower():
+                if company_filter and company_filter not in _normalize_search_text(opp.company):
                     continue
                 if needle:
-                    haystack = " ".join(
-                        [opp.company, opp.role, qa.question, qa.answer, " ".join(qa.tags)]
-                    ).lower()
+                    haystack = _normalize_search_text(
+                        " ".join(
+                            [opp.company, opp.role, qa.question, qa.answer, " ".join(qa.tags)]
+                        )
+                    )
                     if needle not in haystack:
                         continue
 
@@ -869,27 +887,31 @@ class ListEvidenceUseCase:
     ) -> EvidenceListResult:
         all_techs: set[str] = set()
         matches: list[EvidenceClaim] = []
-        needle = q.strip().lower() if q else ""
-        tech_filter = tech.strip().lower() if tech else ""
+        needle = _normalize_search_text(q.strip()) if q else ""
+        tech_filter = _normalize_search_text(tech.strip()) if tech else ""
 
         for claim in self._repo.list_claims():
             for technology in claim.technologies:
                 all_techs.add(technology)
 
-            if tech_filter and tech_filter not in {t.lower() for t in claim.technologies}:
+            if tech_filter and tech_filter not in {
+                _normalize_search_text(t) for t in claim.technologies
+            }:
                 continue
             if needle:
-                haystack = " ".join(
-                    part
-                    for part in (
-                        claim.claim,
-                        claim.result,
-                        claim.classification,
-                        claim.notes,
-                        " ".join(claim.technologies),
+                haystack = _normalize_search_text(
+                    " ".join(
+                        part
+                        for part in (
+                            claim.claim,
+                            claim.result,
+                            claim.classification,
+                            claim.notes,
+                            " ".join(claim.technologies),
+                        )
+                        if part
                     )
-                    if part
-                ).lower()
+                )
                 if needle not in haystack:
                     continue
             matches.append(claim)

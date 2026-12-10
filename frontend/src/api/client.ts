@@ -145,6 +145,7 @@ export interface StageTransitionPayload {
   readonly nextAction?: string | null;
   readonly nextActionDue?: string | null;
   readonly updateNextAction?: boolean;
+  readonly changedAt?: string | null;
 }
 
 export async function transitionOpportunityStage(
@@ -162,6 +163,7 @@ export async function transitionOpportunityStage(
         next_action: input.nextAction?.trim() || null,
         next_action_due: input.nextActionDue || null,
         update_next_action: Boolean(input.updateNextAction),
+        changed_at: input.changedAt || null,
       },
     },
   );
