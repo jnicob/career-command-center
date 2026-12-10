@@ -1,7 +1,10 @@
-.PHONY: dev test test-backend test-frontend typecheck check-docs
+.PHONY: dev down test test-backend test-frontend typecheck check-docs
 
 dev:
 	./scripts/dev.sh
+
+down:
+	./scripts/down.sh
 
 test-backend:
 	cd backend && .venv/bin/pytest -v

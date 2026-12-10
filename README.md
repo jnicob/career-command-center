@@ -12,8 +12,8 @@ Local-first, open-source command center to track job applications end-to-end, re
 ## Key Features
 
 - **15-Stage Pipeline with Icons, Colors & Hints:** visual funnel covering pre-apply, waiting, active interview loops, paused processes (`on_hold`), closures, non-destructive `30+ days no-response` (`ghosted`) detection, and a collapsible bilingual Stage Guide.
-- **Stage Counters, Filtering & Multi-Column Sorting (`FR-02`):** displays populated stages (`count > 0`) by default with a one-click toggle for all 15 stages, clickable KPI group cards, instant search, profile focus, source, date range, reminders toggle, and `aria-sort` column sorting.
-- **Audited Manual Stage Transitions & Reminders (`FR-03`, `FR-04`, `FR-11`):** update stages with comments, rejection reasons, learnings, and follow-up dates recorded in an immutable `history[]` timeline, plus overdue/upcoming reminders strip.
+- **Stage Counters, Filtering & Multi-Column Sorting (`FR-02`):** displays populated stages (`count > 0`) by default with a one-click toggle for all 15 stages, clickable KPI group cards, accent-insensitive instant search, profile focus, source, date range, reminders toggle, and `aria-sort` column sorting.
+- **Audited Manual Stage Transitions & Reminders (`FR-03`, `FR-04`, `FR-11`):** update stages with an optional editable change date (`changed_at`), comments, rejection reasons, learnings, and follow-up dates recorded in an immutable `history[]` timeline, plus overdue/upcoming reminders strip.
 - **Quick Entry, Interview-Ready Detail Drawer & Global Q&A Bank (`FR-05`, `FR-06`, `FR-07`):** create opportunities with canonical duplicate detection (`409`), edit URLs/summary/notes with draft protection, manage per-opportunity Q&A atomically, and search/copy past screening answers in one click.
 - **Interview Prep Hub, Bilingual STAR Bank & Playbooks (`FR-08`, `FR-09`, `FR-10`):** role-tailored mock interview prompts (`run-interview-practice`), stack-filtered technical drills with countdown timer (`15m`/`30m`/`45m`), 4-part bilingual STAR story bank from `evidence-bank.yaml`, and stage-specific playbooks.
 - **Pipeline Insights & External AI Assistant Sync:** deterministic funnel analytics (`GET /api/insights`) plus one-click prompts and a portable [`.agents/skills/career-assistant-sync/SKILL.md`](.agents/skills/career-assistant-sync/SKILL.md) skill for Antigravity (with Gmail plugin), Codex, or Claude Code.
@@ -70,16 +70,20 @@ npm install
 cd ..
 ```
 
-### 4. Start Backend + Frontend (One Command)
+### 4. Start & Stop Backend + Frontend (One Command)
 
 ```bash
 ./scripts/dev.sh
 # or:
 make dev
+
+# Stop any running local backend/frontend processes:
+make down
 ```
 
 - **Dashboard UI:** http://127.0.0.1:5173
 - **API Docs (OpenAPI):** http://127.0.0.1:8000/docs
+- `make dev` automatically stops any previous local instance holding the configured ports before starting fresh.
 
 ### 5. Run Verification Suite
 

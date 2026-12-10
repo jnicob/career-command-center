@@ -1,20 +1,21 @@
 # STATUS — career-command-center
 
-Updated: 2026-12-09 · Branch: `main` (PRs #1–#12 merged and live)
+Updated: 2026-12-10 · Branch: `main` (ready to switch repository visibility to public)
 
 ## Now
-- **Full MVP (`FR-01`–`FR-12`, `NFR-01`–`NFR-06`) + Codex audit hardening + Insights & AI Hub + Email Opportunity Discovery + UX polish** merged and verified on `origin/main`.
-- **Latest shipped improvements (PR #12):**
-  - Validated `score` (`0–100` + 5 dimensions) persistence on `POST /api/opportunities` and `PATCH /api/opportunities/{id}`.
-  - Interactive **Discover Job Leads from Email Alerts** card in `Insights & AI` with `3d/7d/14d/30d` lookback window + independent **Unread emails only** (`is:unread`) checkbox + toggleable job-board chips (`LinkedIn`, `InfoJobs`, `Computrabajo`, `Indeed`, `Glassdoor`, `Tecnoempleo`), paired with `.agents/skills/career-assistant-sync/SKILL.md`.
-  - Zero-layout-shift fixed **Clear filters** slot with active filter counter + hover/focus tooltip listing applied filters, plus compact hover/focus tooltip on **Filter by Stage**.
+- **Full MVP (`FR-01`–`FR-12`, `NFR-01`–`NFR-06`) + Codex audit hardening + Insights & AI Hub + Email Opportunity Discovery + UX & DX polish** verified on `main`.
+- **Latest shipped improvements:**
+  - Optional editable stage-change date (`changed_at`) on `PATCH /api/opportunities/{id}/stage` and in the **Update Stage** modal (defaults to today; allows accurate backdating of email rejections/updates).
+  - Accent/diacritic-insensitive search across opportunities (`GET /api/opportunities?q=`), Q&A Bank (`GET /api/qa`), and STAR Evidence (`GET /api/evidence`).
+  - Added `make down` (`scripts/down.sh`) and automatic stale-port cleanup before startup in `scripts/dev.sh`.
+  - Completed pre-public privacy & security audit (zero personal data, secrets, or `.env` in tracked files or git history).
 
 ## Done
-- Merged PRs `#1`–`#12` via fast-forward into `main` (54 backend pytest tests + 5 frontend suites / 19 Vitest tests + `tsc --noEmit` + `vite build` + live `./scripts/dev.sh` smoke test verified).
+- 57 backend pytest tests + 5 frontend suites / 19 Vitest tests + `tsc --noEmit` + `vite build` + `docs/USER_MANUAL.md` check passing.
 
 ## Next Action
-1. Use the dashboard & `career-assistant-sync` skill in daily job-search loops (discover email alerts -> open link -> paste detail -> evaluate & persist with score -> sync status emails).
-2. Capture real-world workflow feedback and prioritize next post-MVP increments (e.g., saved-leads quick triage inbox, interview notes templates, or `FUT-01` standalone embedded `AiProvider` with DeepSeek/Kimi/Ollama + optional `codex_cli`).
+1. Switch GitHub repository visibility to **Public** and add topics, social preview / dashboard screenshot, and a `v0.1.0` GitHub Release.
+2. Continue using the dashboard & `career-assistant-sync` skill in daily job-search loops and prioritize post-MVP increments (e.g., saved-leads quick triage inbox, interview notes templates, or `FUT-01` standalone embedded `AiProvider`).
 
 ## Sources of Truth
 - `docs/REQUIREMENTS.md` · `docs/USER_MANUAL.md` · `docs/AI_INTEGRATION.md` · `AGENTS.md` · `DECISIONS.md` · `data/sample/`

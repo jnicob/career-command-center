@@ -14,8 +14,9 @@ fi
 
 API_HOST="${API_HOST:-127.0.0.1}"
 API_PORT="${API_PORT:-8000}"
+FRONTEND_PORT="${FRONTEND_PORT:-5173}"
 VITE_API_URL="${VITE_API_URL:-http://${API_HOST}:${API_PORT}}"
-export API_HOST API_PORT VITE_API_URL
+export API_HOST API_PORT FRONTEND_PORT VITE_API_URL
 
 if [[ ! -x "$BACKEND_DIR/.venv/bin/uvicorn" ]]; then
   echo "Backend virtualenv not found at backend/.venv. Run:" >&2
@@ -44,6 +45,8 @@ cleanup() {
 
 trap cleanup EXIT INT TERM
 
+"$ROOT_DIR/scripts/down.sh" --quiet-if-idle
+
 echo "Starting Career Command Center backend on http://${API_HOST}:${API_PORT}"
 (
   cd "$BACKEND_DIR"
@@ -55,10 +58,10 @@ echo "Starting Career Command Center backend on http://${API_HOST}:${API_PORT}"
 ) &
 BACKEND_PID=$!
 
-echo "Starting Career Command Center frontend on http://127.0.0.1:5173 (API: ${VITE_API_URL})"
+echo "Starting Career Command Center frontend on http://127.0.0.1:${FRONTEND_PORT} (API: ${VITE_API_URL})"
 (
   cd "$FRONTEND_DIR"
-  exec npm run dev -- --host 127.0.0.1 --port 5173
+  exec npm run dev -- --host 127.0.0.1 --port "$FRONTEND_PORT"
 ) &
 FRONTEND_PID=$!
 

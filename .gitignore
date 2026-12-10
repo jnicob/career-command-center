@@ -31,3 +31,5 @@ coverage/
 .tracker.yaml.lock
 .idea/
 .vscode/
+.aws/
+.codex/
