@@ -62,7 +62,9 @@ export function FilterBar({
             />
             <input
               id="opportunity-search"
-              type="search"
+              type="text"
+              role="searchbox"
+              inputMode="search"
               value={searchInput}
               onChange={(event) => onSearchChange(event.target.value)}
               onKeyDown={(event) => {
