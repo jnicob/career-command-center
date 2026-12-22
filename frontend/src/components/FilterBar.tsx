@@ -1,4 +1,5 @@
 import { Bell, RotateCcw, Search, X } from "lucide-react";
+import { useRef } from "react";
 
 import { useLocale } from "../i18n/LocaleContext";
 
@@ -42,6 +43,7 @@ export function FilterBar({
   onClearFilters,
 }: FilterBarProps) {
   const { t } = useLocale();
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const activeFilterCount = activeFilterSummaries.length;
   const hasActiveFilters = activeFilterCount > 0;
 
@@ -61,6 +63,7 @@ export function FilterBar({
               className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-400"
             />
             <input
+              ref={searchInputRef}
               id="opportunity-search"
               type="text"
               role="searchbox"
@@ -79,7 +82,10 @@ export function FilterBar({
               <button
                 type="button"
                 aria-label={t("clearSearch")}
-                onClick={() => onSearchChange("")}
+                onClick={() => {
+                  onSearchChange("");
+                  searchInputRef.current?.focus();
+                }}
                 className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
               >
                 <X aria-hidden="true" className="h-3.5 w-3.5" />

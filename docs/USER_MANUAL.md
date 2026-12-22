@@ -77,7 +77,7 @@ The top KPI strip summarizes your pipeline across four stage groups — click an
 - Click the **30d+ no response** pill (when > 0) to isolate stale applications in `applied` or `viewed`.
 
 ### Combinable Search & Filter Bar
-- **Instant Search (Accent-Insensitive):** filters across company, role, company summary, private notes, location, and next action ignoring accents and diacritics (e.g., searching `solaris` matches `Soláris`; also applies across Q&A Bank and STAR Evidence search; press `Esc` or click the single **Clear search** (**Limpiar búsqueda**) button inside the field to clear).
+- **Instant Search (Accent-Insensitive):** filters across company, role, company summary, private notes, location, and next action ignoring accents and diacritics (e.g., searching `solaris` matches `Soláris`; also applies across Q&A Bank and STAR Evidence search; press `Esc` or click the single **Clear search** (**Limpiar búsqueda**) button inside the field to clear; focus stays in the field so you can keep typing).
 - **Profile Focus & Source:** filter by any `profile_focus` or `source` present in your tracker.
 - **Date Range (`From` / `To`):** filter by application date (falling back to `last_activity_at`).
 - **Reminders toggle:** show only opportunities with an active `next_action` or `next_action_due`.

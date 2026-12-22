@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { LocaleProvider } from "../i18n/LocaleContext";
@@ -46,5 +47,32 @@ describe("FilterBar", () => {
     const clearButton = screen.getByRole("button", { name: /clear search/i });
     await user.click(clearButton);
     expect(onSearchChange).toHaveBeenCalledWith("");
+  });
+
+  it.each(["click", "keyboard"])("returns focus to the search field after clearing by %s", async (method) => {
+    const user = userEvent.setup();
+
+    function ControlledFilterBar() {
+      const [searchInput, setSearchInput] = useState("react");
+      return <FilterBar {...buildProps({ searchInput, onSearchChange: setSearchInput })} />;
+    }
+
+    render(
+      <LocaleProvider defaultLocale="en">
+        <ControlledFilterBar />
+      </LocaleProvider>,
+    );
+
+    const clearButton = screen.getByRole("button", { name: "Clear search" });
+    if (method === "click") {
+      await user.click(clearButton);
+    } else {
+      clearButton.focus();
+      await user.keyboard("{Enter}");
+    }
+
+    const input = screen.getByRole("searchbox", { name: "Search opportunities" });
+    expect(input).toHaveValue("");
+    expect(input).toHaveFocus();
   });
 });
