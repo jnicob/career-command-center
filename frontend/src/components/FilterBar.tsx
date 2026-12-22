@@ -76,7 +76,7 @@ export function FilterBar({
                 }
               }}
               placeholder={t("searchPlaceholder")}
-              className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-8 pl-8 text-sm text-slate-900 placeholder:text-slate-400 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
+              className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-8 pl-8 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:border-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700/20"
             />
             {searchInput && (
               <button
@@ -86,7 +86,7 @@ export function FilterBar({
                   onSearchChange("");
                   searchInputRef.current?.focus();
                 }}
-                className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+                className="absolute top-1/2 right-1 -translate-y-1/2 cursor-pointer rounded p-1.25 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
               >
                 <X aria-hidden="true" className="h-3.5 w-3.5" />
               </button>
